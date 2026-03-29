@@ -1,0 +1,11 @@
+# Decoupling discipline (advisory; CI grep is authoritative).
+#
+# The `at`, `engine`, `platform` modules MUST NOT import from `crate::telemetry::*`.
+# Only `crate::observe::*` is permitted in those modules.
+#
+# Clippy's `disallowed-methods` is path-based and cannot express "ban this import
+# only inside these modules", so the hard enforcement lives in CI:
+#
+#   grep -rE "use (crate::)?telemetry::" src/at src/engine src/platform
+#
+# This file documents the contract for contributors.

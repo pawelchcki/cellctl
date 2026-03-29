@@ -1,0 +1,182 @@
+# Workspace root. The `cellctl` crate (this Cargo.toml) and the
+# sibling `mediatek/` crate share a single target spec, toolchain pin,
+# build aliases, and profile config — so it's a workspace rather than
+# two parallel projects with duplicated cross-build scaffolding.
+[workspace]
+members = [
+    "at-codec",
+    "at-engine",
+    "libubox-sys",
+    "mediatek",
+    "nolibc-rt",
+    "sms",
+    "ubus",
+    "ubus-testkit",
+    "ubusd-rs",
+    # Unfinished / no API stability — see `experimental/README.md`. Kept in
+    # the workspace so they build and test in CI, but nothing outside
+    # `experimental/` may depend on them except through an off-by-default
+    # feature (today: `cli-operator`).
+    "experimental/operator-apis",
+    "experimental/operator-cli",
+    "experimental/operator-subcommand",
+]
+
+[package]
+name = "cellctl"
+edition = "2021"
+version = "0.1.0"
+publish = false
+license = "Apache-2.0"
+
+[lib]
+name = "cellctl"
+path = "src/lib.rs"
+
+[[bin]]
+name = "cellctl"
+path = "src/main.rs"
+# The bin is `no_std` + `no_main` and pulls in the panic handler / libc link.
+# Hide it behind the `bin` feature so `cargo test --no-default-features
+# --features testing` skips it entirely.
+required-features = ["bin"]
+test = false
+bench = false
+doctest = false
+
+[features]
+# `bin` controls whether the panic_handler / libc-link / no_main entrypoint
+# are compiled. It's on by default so `cargo build` produces the binary; the
+# test workflow disables it (`--no-default-features --features testing`) so
+# the integration test crate, which is hosted under std, doesn't fight the
+# lib over `panic_impl` lang item ownership.
+#
+# Sinks that pull no extra deps (statsd, syslog, the `log` facade) are
+# always compiled — gating them was costing more in matrix complexity than
+# it saved in bytes.
+#
+# `advanced-telemetry-sink` is the single switch for the heavy stack:
+# direct-to-backend Datadog v2 + OTLP/HTTP, with TLS, DNS, JSON, prost and
+# the HTTP client (reqwless). Pulled in together because every sink at
+# this tier needs all of it; keeping a single feature avoids matrix bloat
+# and confused configs.
+default = ["bin"]
+bin     = []
+testing = ["at-engine/testing"]
+advanced-telemetry-sink = [
+    "dep:embedded-io",
+    "dep:embedded-io-async",
+    "dep:embedded-nal-async",
+    "dep:reqwless",
+    "dep:dns-protocol",
+    "dep:base64",
+    "dep:prost",
+    "dep:prost-build",
+    "dep:protox",
+]
+# `cli-operator` enables `cellctl operator status` — the EXPERIMENTAL
+# operator-apis bridge for prepaid carriers (Orange, Play24), which lives
+# under `experimental/` and carries no API-stability promise. Off by
+# default; see `experimental/README.md` before enabling it. Pulls in the
+# `advanced-telemetry-sink` stack because reqwless+embedded-tls is the only
+# TLS-capable HTTP path the crate has today.
+cli-operator = [
+    "dep:operator-subcommand",
+    # Also needed directly: `telemetry::http_oneshot` implements
+    # `operator_apis::HttpClient` for our reqwless client, which is the
+    # object handed to the subcommand's `HttpFactory` seam.
+    "dep:operator-apis",
+    "advanced-telemetry-sink",
+]
+
+[dependencies]
+at-codec      = { path = "at-codec" }
+at-engine     = { path = "at-engine" }
+sms           = { path = "sms" }
+ubus          = { path = "ubus" }
+thiserror     = { version = "2", default-features = false }
+rustix        = { version = "1.1", default-features = false, features = ["alloc", "net", "rand", "fs", "termios", "stdio", "time", "thread", "process", "event", "runtime"] }
+hashbrown     = { version = "0.14", default-features = false }
+heapless      = "0.8"
+nom           = { version = "7", default-features = false, features = ["alloc"] }
+serde         = { version = "1", default-features = false, features = ["alloc","derive"] }
+serde_json    = { version = "1", default-features = false, features = ["alloc"] }
+bitflags      = "2"
+spin          = { version = "0.9", default-features = false, features = ["mutex","spin_mutex"] }
+log           = { version = "0.4", default-features = false }
+
+# Workspace-shared no-libc runtime helpers: stdio writers + no-op-on-host
+# allocator/panic. The crate is unconditional so `nolibc_rt::println!` is
+# in scope on the host build too (the macros use rustix `write` which
+# works on linux-gnu/musl/none alike); the allocator and panic_handler
+# inside it are cfg-gated to `target_env = ""` so they only activate in
+# the cross-build and don't collide with the host fallback below.
+nolibc-rt     = { path = "nolibc-rt" }
+
+# EXPERIMENTAL — the `cellctl operator` subcommand, living under
+# `experimental/` with no API-stability promise. Optional and off by
+# default; only pulled in when the `cli-operator` feature is enabled. It
+# owns the `operator-apis` protocol crate, so the bin never depends on
+# the carrier client directly — it only injects an HTTP client at the
+# `HttpFactory` seam.
+operator-subcommand = { path = "experimental/operator-subcommand", optional = true }
+
+# The protocol layer, needed here only so `telemetry::http_oneshot` can
+# implement its `HttpClient` trait. All the carrier logic lives behind
+# `operator-subcommand`; the bin never calls Orange/Play24 directly.
+operator-apis = { path = "experimental/operator-apis", optional = true, default-features = false, features = ["orange", "play24"] }
+
+# Host allocator: `libc_alloc` shells out to malloc/free. Only pulled
+# in on targets that have a libc, so the linux-none link graph
+# doesn't drag a stray `-lc` from its build script. The host build
+# uses `libc_alloc` for the global allocator (a malloc/free shim); no
+# code in this workspace calls into the `libc` Rust crate — sysfs IO
+# goes through rustix, the subprocess seam in `nolibc-rt::process` uses
+# `rustix::runtime` (fork/execve/exit_group), and the layered config
+# loader reads `/proc/self/environ` directly instead of `libc::getenv`.
+#
+# The cross-build is uniquely `target_os = "linux"` + `target_env = ""`
+# (per `aarch64-unknown-linux-none.json`); macOS has `target_env = ""`
+# too, so a bare `cfg(target_env = "")` would skip libc_alloc on macOS
+# host builds and conflict with the cross-build gates below.
+[target.'cfg(not(all(target_env = "", target_os = "linux")))'.dependencies]
+libc_alloc    = "1"
+
+# `embedded-tls` is brought in transitively by our pinned reqwless fork
+# (which git-pins the drogue-iot main commit `dd97196d` for the rustpki
+# build fix + the SHA-384 cipher). We don't list it here because pulling
+# a different version/source would duplicate the crate in the graph.
+embedded-io        = { version = "0.7", default-features = false, optional = true }
+embedded-io-async  = { version = "0.7", default-features = false, optional = true }
+embedded-nal-async = { version = "0.9", default-features = false, optional = true }
+reqwless           = { git = "https://github.com/pawelchcki/reqwless", tag = "aes256-sha384-v1", default-features = false, features = ["embedded-tls", "aes256-sha384", "rsa", "p384"], optional = true }
+dns-protocol       = { version = "0.1", default-features = false, optional = true }
+base64             = { version = "0.22", default-features = false, optional = true }
+prost              = { version = "0.13", default-features = false, features = ["derive"], optional = true }
+
+[build-dependencies]
+prost-build = { version = "0.13", optional = true, default-features = false }
+# Pure-Rust .proto compiler — avoids the host `protoc` dependency. Feeds a
+# precompiled FileDescriptorSet to `prost-build::Config::compile_fds`.
+protox      = { version = "0.7", optional = true }
+
+[dev-dependencies]
+ubus-testkit = { path = "ubus-testkit" }
+# Keep the in-tree broker crate in the root dev graph; `ubus-testkit`
+# locates the broker binary through its cargo artifact-dependency.
+ubusd-rs     = { path = "ubusd-rs" }
+# Parametric tests: `#[rstest] #[case::upstream(...)] #[case::rs(...)]`
+# fans one body into one cargo test per broker flavour. Pulled in via
+# `default-features = false` to skip the wide/regex/futures features
+# we don't use — keeps the dev-dep surface minimal.
+rstest       = { version = "0.23", default-features = false }
+
+[profile.release]
+panic         = "abort"
+lto           = "fat"
+codegen-units = 1
+strip         = true
+opt-level     = "z"
+
+[profile.dev]
+panic         = "abort"

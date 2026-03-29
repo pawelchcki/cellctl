@@ -1,0 +1,28 @@
+[package]
+name = "at-engine"
+edition = "2021"
+version = "0.1.0"
+publish = false
+license = "Apache-2.0"
+description = "Sync AT-command session/framing engine. Telemetry/Clock/DumpSink seams; no_std + alloc."
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+default = []
+# Pulls in the ReplayTransport decoder. Non-default so release builds
+# don't ship the replay machinery.
+replay  = []
+# Surfaces the test-only seams (`session::test_clock`,
+# `Session::transport_mut`) without requiring `cfg(test)` — used by
+# integration tests in dependent crates.
+testing = []
+
+[dependencies]
+at-codec  = { path = "../at-codec" }
+thiserror = { version = "2", default-features = false }
+heapless  = { version = "0.8", default-features = false }
+spin      = { version = "0.9", default-features = false, features = ["mutex", "spin_mutex"] }
+
+# Profiles inherited from workspace root.

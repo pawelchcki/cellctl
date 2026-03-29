@@ -1,0 +1,13 @@
+/target
+
+# Capture helper for tests/fixtures/at_session.dump — local only.
+tests/fixtures/capture_at_session.py
+
+/.dep/
+
+/Cross.toml
+
+# Claude Code runtime artifacts (scheduled-task lock, etc.). Targeted —
+# the rest of /.claude/ stays trackable in case any project-scoped
+# config shows up there later.
+/.claude/*.lock

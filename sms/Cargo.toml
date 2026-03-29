@@ -1,0 +1,18 @@
+[package]
+name = "sms"
+edition = "2021"
+version = "0.1.0"
+publish = false
+license = "Apache-2.0"
+description = "High-level SMS / USSD orchestration. Storage + ModemBus seams; no_std + alloc."
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+at-codec  = { path = "../at-codec" }
+thiserror = { version = "2", default-features = false }
+serde     = { version = "1", default-features = false, features = ["alloc", "derive"] }
+serde_json = { version = "1", default-features = false, features = ["alloc"] }
+
+# Profiles inherited from workspace root.

@@ -1,0 +1,22 @@
+[package]
+name = "at-codec"
+edition = "2021"
+version = "0.1.0"
+publish = false
+license = "Apache-2.0"
+description = "Typed 3GPP TS 27.007 AT-command codecs (parser + per-command request/response). no_std + alloc."
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+# Codec scope: parsing + encoding + bitflags only. Do NOT pull
+# `nom`, `time`, `log`, `rustix`, `libc_alloc`, `reqwless`,
+# `serde_json`, or `embedded-*` here — those belong above the
+# codec layer.
+thiserror = { version = "2", default-features = false }
+bitflags  = { version = "2", default-features = false }
+heapless  = { version = "0.8", default-features = false }
+serde     = { version = "1", default-features = false, features = ["alloc", "derive"] }
+
+# Profiles inherited from workspace root.

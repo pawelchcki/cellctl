@@ -1,0 +1,37 @@
+# Workspace-wide cross-compile aliases. Both bins build against
+# `aarch64-unknown-linux-none.json` with `-Zbuild-std=core,alloc` so
+# they're statically linked and libc-free; the only differences
+# between the two are the package name, the feature set, and the
+# `--bin` selector.
+#
+# `-Zjson-target-spec` + `-Zbuild-std` require a nightly toolchain
+# (pinned in `rust-toolchain.toml`). Rebuilding `core`/`alloc` under
+# our `panic = "abort"` profile also drops the `_Unwind_Resume`
+# references stable's prebuilt liballoc carries.
+[alias]
+build-cellctl = [
+    "build", "--release",
+    "--target", "aarch64-unknown-linux-none.json",
+    "-Z", "build-std=core,alloc",
+    "-Z", "json-target-spec",
+    "-p", "cellctl",
+    "--features", "bin",
+    "--bin", "cellctl",
+]
+build-mediatek = [
+    "build", "--release",
+    "--target", "aarch64-unknown-linux-none.json",
+    "-Z", "build-std=core,alloc",
+    "-Z", "json-target-spec",
+    "-p", "mediatek",
+    "--no-default-features", "--features", "bin,linux-usbfs",
+    "--bin", "mediatek",
+]
+
+# Artifact-dependencies (nightly): lets ubus-testkit depend on the
+# ubusd-rs *binary*, so cargo guarantees the broker under test is
+# freshly built - kills the stale target/debug/ubusd-rs class.
+# This nightly's cargo rejects the `cargo-features = ["bindeps"]`
+# manifest line; the [unstable] gate is the working spelling.
+[unstable]
+bindeps = true
