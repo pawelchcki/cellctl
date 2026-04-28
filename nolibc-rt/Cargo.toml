@@ -1,0 +1,28 @@
+[package]
+name = "nolibc-rt"
+edition = "2021"
+version = "0.1.0"
+publish = false
+license = "Apache-2.0"
+description = "Shared runtime helpers for the workspace's no-libc bin builds (aarch64-unknown-linux-none): #[global_allocator], #[panic_handler], stdio writers, println!/eprintln! macros."
+
+# `target_os = "linux"` + `target_env = ""` is the cfg discriminator the
+# workspace uses for the no-libc cross-build (see workspace root
+# .cargo/config.toml + `aarch64-unknown-linux-none.json`'s `os: "linux"`).
+# We pull `origin` and `rustix-dlmalloc` only on that target so dev/host
+# builds don't see them in the link graph at all. macOS host has
+# `target_env = ""` too, so the bare `target_env = ""` form would
+# accidentally drag these linux-raw-syscall crates into the macOS link
+# and fail with `rustix::runtime` / `rustix_futex_sync` not found.
+[target.'cfg(all(target_env = "", target_os = "linux"))'.dependencies]
+origin          = { version = "0.26", default-features = false, features = ["origin-start"] }
+rustix-dlmalloc = { version = "0.2", default-features = false, features = ["global"] }
+
+[dependencies]
+# `pipe` + `runtime` enable rustix's fork / execve / exit_group / pipe2
+# wrappers, which the `process` module uses on the host target. `net`
+# powers the `net` module's CLOEXEC+NONBLOCK socket-setup helpers
+# shared by the cellctl unix-sock transport and the in-tree ubusd-rs
+# broker. No `libc` crate dependency anywhere in this workspace —
+# everything goes through rustix.
+rustix = { version = "1.1", default-features = false, features = ["alloc", "stdio", "fs", "process", "pipe", "runtime", "net", "thread", "time"] }

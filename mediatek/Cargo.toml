@@ -1,0 +1,43 @@
+[package]
+name = "mediatek"
+edition = "2021"
+version = "0.1.0"
+publish = false
+build = "build.rs"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "mediatek"
+path = "src/main.rs"
+required-features = ["bin"]
+test = false
+bench = false
+doctest = false
+
+[features]
+# `bin` always builds for `aarch64-unknown-linux-none` via the
+# workspace's `cargo build-mediatek` alias. The no-libc allocator,
+# panic handler, `_start` shim, and stdio writers come from
+# `nolibc-rt` (sibling workspace member), so the bin feature here
+# only gates the bin entry point and the usbfs transport.
+default      = ["linux-usbfs"]
+bin          = ["linux-usbfs"]
+linux-usbfs  = []
+testing      = []
+
+[dependencies]
+mediatek-brom = { git = "https://github.com/pawelchcki/mediatek-brom", tag = "no_std_v1", default-features = false }
+rustix        = { version = "1.1", default-features = false, features = ["alloc", "fs", "stdio", "thread"] }
+linux-raw-sys = { version = "0.12", default-features = false, features = ["ioctl", "no_std"] }
+heapless      = { version = "0.8", default-features = false }
+arrayvec      = { version = "0.7", default-features = false }
+bitflags      = { version = "2", default-features = false }
+# Workspace-shared no-libc runtime: `_start` / `#[global_allocator]` /
+# `#[panic_handler]` / stdio writers. Active under `target_env = ""`;
+# inert (just exposes the io types) on the host.
+nolibc-rt     = { path = "../nolibc-rt" }
+
+# Profiles live at the workspace root (see ../Cargo.toml). Cargo
+# ignores `[profile.*]` in non-root members.

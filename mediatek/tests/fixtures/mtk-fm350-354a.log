@@ -1,0 +1,20 @@
+Preloader - Detected regular mode !
+Preloader - 	CPU:			MT6880/MT6890 Modem()
+Preloader - 	HW version:		0x0
+Preloader - 	Brom payload addr:	0x100a00
+Preloader - 	DA payload addr:	0x201000
+Preloader - 	Var1:			0xa
+Preloader - HW code:			0x992
+Preloader - Target config:		0x5
+Preloader - 	SBC enabled:		True
+Preloader - 	SLA enabled:		False
+Preloader - 	DAA enabled:		True
+Preloader - 	SWJTAG enabled:		True
+Preloader - 	Root cert required:	False
+Preloader - 	Mem read auth:		False
+Preloader - 	Mem write auth:		False
+Preloader - 	Cmd 0xC8 blocked:	False
+Preloader - 	HW subcode:		0x8a00
+Preloader - 	HW Ver:			0xca01
+Preloader - 	SW Ver:			0x1
+Preloader - ME_ID:			354A24BC8F6D152B347FA8B3D85C57FB
