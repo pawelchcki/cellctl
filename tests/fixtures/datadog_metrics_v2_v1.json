@@ -1,0 +1,1 @@
+{"series":[{"metric":"cellctl.modem.signal.rsrp_dbm","type":3,"points":[{"timestamp":1700000000,"value":-95}],"tags":["band:b3","cell:1234"],"unit":"dBm"}]}

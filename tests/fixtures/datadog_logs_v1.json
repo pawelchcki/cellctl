@@ -1,0 +1,1 @@
+[{"ddsource":"cellctl","ddtags":"target:cellctl.engine.session","hostname":"cellctl-test","service":"cellctl","status":"info","message":"AT command sent","timestamp":1700000000000,"command":"AT+CSQ","attempt":1}]

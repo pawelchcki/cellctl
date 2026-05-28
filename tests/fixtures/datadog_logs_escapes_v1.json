@@ -1,0 +1,1 @@
+[{"ddsource":"cellctl","ddtags":"target:cellctl.at.parse","hostname":"cellctl-test","service":"cellctl","status":"warn","message":"got CRLF\r\n and \"quoted\\reply\" — café","timestamp":1700000000000,"raw":"AT+CGSN: \"350\"\r\n"}]
