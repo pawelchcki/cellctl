@@ -1,0 +1,35 @@
+{
+	"luci-app-cellctl": {
+		"description": "Grant LuCI sessions access to the cellctl UBUS object.",
+		"read": {
+			"ubus": {
+				"cellctl": [
+					"metrics_snapshot",
+					"modems_list",
+					"status_serving_cell",
+					"cell_history",
+					"sms_list",
+					"sms_read",
+					"ussd_list",
+					"ussd_status"
+				]
+			},
+			"uci": [ "cellctl" ],
+			"file": {
+				"/sys/bus/usb/devices": [ "list" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"cellctl": [
+					"sms_send",
+					"sms_delete",
+					"bringup_now",
+					"ussd_send",
+					"ussd_delete"
+				]
+			},
+			"uci": [ "cellctl" ]
+		}
+	}
+}

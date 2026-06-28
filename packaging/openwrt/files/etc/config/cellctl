@@ -1,0 +1,64 @@
+# cellctl daemon configuration.
+#
+# After editing, the init script's UCI reload trigger picks up
+# `uci commit cellctl` automatically — the daemon catches SIGHUP and
+# exits cleanly so procd respawns with the new config without the
+# AT-session drop a `stop;start` would cause.
+#
+#   uci set cellctl.modem0.apn=internet
+#   uci commit cellctl
+#
+# To force-reload manually: `/etc/init.d/cellctl reload`.
+
+config daemon 'main'
+	# Where the daemon keeps its inbox/outbox JSONL files + pidfile.
+	# Persists across reboots; auto-created on start. Per-modem state
+	# nests under `${state_dir}/${modem_name}/`.
+	option state_dir '/var/lib/cellctl'
+
+	# UBUS broker socket. OpenWrt 23+ ships ubusd with the socket at
+	# /var/run/ubus/ubus.sock; older releases used the bare
+	# /var/run/ubus.sock path. Override here if your build differs.
+	option ubus_socket '/var/run/ubus/ubus.sock'
+
+# One `config modem '<name>'` block per modem. The section name
+# (`modem0`, `modem1`, …) is operator-visible and used as the `modem`
+# arg on every ubus call (e.g. `ubus call cellctl status_serving_cell
+# '{"modem":"modem0"}'`).
+config modem 'modem0'
+	# Modem device locator. Two accepted forms:
+	#   * USB port (e.g. `2-1.1`) — resolved to its current
+	#     `/dev/ttyUSBN` at startup via sysfs; survives kernel
+	#     enumeration shuffles across reboots. Recommended.
+	#   * Filesystem path (e.g. `/dev/ttyUSB12`) — opened directly.
+	# Detection is by leading `/`.
+	option device '2-1.1'
+
+	# Carrier APN. Sent in `+CGDCONT`. Empty means "use default" —
+	# fails on most carriers.
+	option apn 'internet'
+
+	# Auto-reconcile bringup on every reconcile tick when the data
+	# session is down. `0` disables; explicit `cellctl bringup` /
+	# LuCI Reconnect still works.
+	option reconcile '1'
+
+# To expose this modem as a Linux interface — so addresses, default
+# routes, DNS, and firewall zones get applied — add a `proto cellctl`
+# block to `/etc/config/network` referencing the modem name above:
+#
+#   config interface 'mobile0'
+#       option proto 'cellctl'
+#       option modem 'modem0'
+#
+# `ifup mobile0` then drives bringup; `ifdown mobile0` tears it down.
+# `option netdev` here is deprecated and only honoured for legacy
+# deployments — switch to the proto-handler form for new installs.
+
+# Add additional modems by appending more `config modem '<name>'`
+# blocks. Example for a second FM350 on USB port 2-1.2:
+#
+# config modem 'modem1'
+# 	option device '2-1.2'
+# 	option apn 'internet'
+# 	option reconcile '1'

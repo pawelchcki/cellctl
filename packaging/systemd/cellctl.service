@@ -1,0 +1,16 @@
+[Unit]
+Description=Cellular modem control daemon
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/cellctl daemon \
+    --metrics-statsd udp://127.0.0.1:8125 \
+    --log-level info \
+    --observe-queue-cap 4096
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

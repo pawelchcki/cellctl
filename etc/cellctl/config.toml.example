@@ -1,0 +1,69 @@
+# cellctl daemon configuration.
+#
+# Default install path: /etc/cellctl/config.toml
+# Override at runtime with: cellctl daemon --config <path>
+
+[daemon]
+log_level = "info"
+state_dir = "/var/lib/cellctl"
+
+[sink.datadog]
+api_key_file = "/etc/datadog-api-key"
+site = "datadoghq.com"
+
+[collector]
+# Tick cadence in seconds. Matches the shell collector's 30s default so the
+# dashboard's resolution doesn't change.
+interval_secs = 30
+
+# When true, also issue the FM350-specific extras (CEER, ECAINFO, EREJINFO,
+# EDMFAPP=6,4, EDMFAPP=6,6, ELATENCY) and emit their metrics. Day-one
+# parity with the shell collector keeps this off.
+extras = false
+
+# Empty = use the kernel's nodename (`uname -n`) at startup.
+host_tag = ""
+
+# One [[modem]] per physical modem. Each entry must specify exactly one of:
+#
+#   usb_port  — the kernel USB topology port path, "<bus>-<port>[.port]*"
+#               (e.g. "2-1.2" = bus 2, root-hub port 1, downstream-hub
+#               port 2). This is the convention used throughout
+#               /sys/bus/usb/devices/<port>/ and is stable across reboots
+#               and re-enumeration because it follows physical topology.
+#               Find the value with `lsusb -t` or by listing
+#               /sys/bus/usb/devices/.
+#
+#   dev_path  — an absolute character-device path (e.g. "/dev/ttyUSB2").
+#               Use when a udev rule already pins a stable name or when
+#               you know the device file but not the port topology. Less
+#               stable than usb_port across re-enumeration unless backed
+#               by a udev rule.
+[[modem]]
+name = "modem_plus"
+usb_port = "2-1.2"
+
+[[modem]]
+name = "modem_esim"
+usb_port = "2-1.1"
+
+# Example using a /dev path instead:
+# [[modem]]
+# name = "modem_udev_pinned"
+# dev_path = "/dev/cellular-modem"
+
+# Per-modem data session settings — what `cellctl bringup` and the daemon
+# reconciler use to drive a freshly-enumerated modem to a usable PDN
+# connection (PDN connection in 4G / EPS per 3GPP TS 24.301; PDU session
+# in 5G per TS 23.501).
+#
+# `[modem.session]` applies to the most recent `[[modem]]` entry above;
+# omit the block entirely to take all defaults (shown below).
+#
+# [modem.session]
+# apn = "internet"                # carrier APN; empty = use network default
+# pdp_type = "IPV4V6"             # IP / IPV6 / IPV4V6 / Non-IP
+# cid = 1                          # PDP context ID (1..15)
+# registration_timeout_secs = 45  # max poll budget for +CEREG?
+# force_sub1_on_empty_euicc = true   # recovery: AT+GTDUALSIM=0 + radio cycle
+# reconcile = true                 # daemon re-runs bringup on bearer drop

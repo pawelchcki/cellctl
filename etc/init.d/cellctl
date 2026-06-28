@@ -1,0 +1,27 @@
+#!/bin/sh /etc/rc.common
+# OpenWrt procd init for the cellctl daemon.
+# Mirrors the shape of /etc/init.d/fm350-metrics so the rollout from shell
+# collector → cellctl is purely a "stop the old, enable the new" step.
+
+START=95
+USE_PROCD=1
+
+PROG=/usr/bin/cellctl
+CONFIG=/etc/cellctl/config.toml
+
+start_service() {
+    procd_open_instance
+    procd_set_param command "$PROG" daemon --config "$CONFIG"
+    # `respawn` deliberately omitted until the `daemon` subcommand is
+    # implemented (it currently exits EX_TEMPFAIL=75). Re-add
+    # `procd_set_param respawn 3600 5 5` once the platform glue lands so
+    # the service self-heals across modem hiccups.
+    procd_set_param stdout 1
+    procd_set_param stderr 1
+    procd_close_instance
+}
+
+reload_service() {
+    stop
+    start
+}

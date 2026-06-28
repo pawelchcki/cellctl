@@ -1,0 +1,6 @@
+#!/bin/sh
+# Reload rpcd so the new ACL becomes effective on first install.
+# uci-defaults scripts run once per package install/upgrade and are
+# then deleted by the buildroot.
+/etc/init.d/rpcd reload >/dev/null 2>&1 || true
+exit 0
