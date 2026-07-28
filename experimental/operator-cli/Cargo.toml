@@ -1,0 +1,38 @@
+# Std-side companion to the `cellctl operator` no_std subcommand.
+#
+# Why a separate crate: the main `cellctl` binary is `#![no_std]` (binary
+# size + a deliberate, minimal libc surface — see the workspace CLAUDE.md)
+# and uses `reqwless`+`embedded-tls` for its HTTP. That stack is TLS-1.3
+# only, but the Polish carrier endpoints we hit (`oauth.play.pl`,
+# `caap.orange.pl`) only negotiate TLS 1.2 — handshake aborts with
+# `ProtocolVersion`. Rather than dropping `no_std` for the daemon, this
+# crate is a sidecar `cellctl-operator` binary that uses `ureq`+`rustls`
+# so the operator subcommands actually work. The shared protocol logic
+# (URL forms, cookie / 302 parsing, response decode) stays in the
+# `operator-apis` workspace crate, which remains `no_std`.
+[package]
+name = "operator-cli"
+edition = "2021"
+version = "0.1.0"
+publish = false
+license = "Apache-2.0"
+
+[[bin]]
+name = "cellctl-operator"
+path = "src/main.rs"
+
+[dependencies]
+# Library half of the operator stack (still `no_std` + `alloc`). We only
+# enable the carrier-specific decoders we actually use; orange + play24
+# match what the cellctl bin already compiles in.
+operator-apis = { path = "../operator-apis", default-features = false, features = ["orange", "play24"] }
+serde_json    = "1"
+
+# `ureq`'s blocking HTTP client + `rustls` with `webpki-roots` for trust
+# anchors. `rustls` defaults to `aws-lc-rs` which has cross-compile
+# friction on aarch64-musl; pin to `ring` so the static-musl build
+# Just Works without a host C toolchain. `gzip` / `cookies` features
+# are off — we don't need either (status replies are JSON; we manage
+# the Cookie header by hand because the carrier side cares about
+# attribute order, not domain matching).
+ureq = { version = "2", default-features = false, features = ["tls"] }

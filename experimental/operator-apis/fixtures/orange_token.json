@@ -1,0 +1,7 @@
+{
+  "access_token": "fixture-access-token",
+  "refresh_token": "fixture-refresh-token",
+  "offline_token": "fixture-offline-token-rotated",
+  "expires_in": "3600",
+  "token_type": "Bearer"
+}

@@ -1,0 +1,66 @@
+{
+  "main": {
+    "id": 1,
+    "type": "MAIN",
+    "name": "Konto główne",
+    "value": {
+      "type": "Limited",
+      "current": 12.34,
+      "max": 100.0,
+      "unit": "PLN"
+    },
+    "expiresAt": "2026-08-12T23:59:59+02:00"
+  },
+  "balances": [
+    {
+      "id": 100,
+      "type": "MINUTES",
+      "name": "Bez limitu Polska",
+      "description": "minuty / SMS / MMS w Polsce",
+      "value": {
+        "type": "Limited",
+        "current": 480.0,
+        "max": 1000.0,
+        "unit": "MIN"
+      },
+      "expiresAt": "2026-05-12T23:59:59+02:00"
+    },
+    {
+      "id": 101,
+      "type": "SMS_MMS",
+      "name": "Pakiet SMS",
+      "value": {
+        "type": "Limited",
+        "current": 250.0,
+        "max": 500.0,
+        "unit": "PCS"
+      },
+      "expiresAt": "2026-05-12T23:59:59+02:00"
+    },
+    {
+      "id": 102,
+      "type": "INTERNET_PL",
+      "name": "Internet w Polsce",
+      "description": "5 GB internetu",
+      "value": {
+        "type": "Limited",
+        "current": 5.0,
+        "max": 10.0,
+        "unit": "GB"
+      },
+      "expiresAt": "2026-05-12T23:59:59+02:00"
+    },
+    {
+      "id": 103,
+      "type": "INTERNET_EU",
+      "name": "Internet UE",
+      "value": {
+        "type": "Limited",
+        "current": 1.5,
+        "max": 2.0,
+        "unit": "GB"
+      },
+      "expiresAt": "2026-05-12T23:59:59+02:00"
+    }
+  ]
+}

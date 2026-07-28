@@ -1,0 +1,30 @@
+# The `cellctl operator` subcommand, split out of the bin crate so that
+# everything operator-related lives under `experimental/` — see
+# `experimental/README.md` for what "experimental" buys you here.
+#
+# This is still `no_std` + `alloc` and still ships inside the `cellctl`
+# binary (gated by the off-by-default `cli-operator` feature). The HTTP
+# client is *injected* by the caller rather than imported, so this crate
+# has no dependency on `cellctl`'s `telemetry` layer — same seam the rest
+# of the workspace uses to keep transport out of the leaf crates.
+[package]
+name = "operator-subcommand"
+edition = "2021"
+version = "0.1.0"
+publish = false
+license = "Apache-2.0"
+
+[dependencies]
+operator-apis = { path = "../operator-apis", default-features = false, features = ["orange", "play24"] }
+
+# `nolibc_rt::{println, eprintln}` — the stdio macros the subcommand
+# prints its JSON and usage text with. Unconditional for the same reason
+# the bin crate takes it unconditionally: the macros go through rustix
+# `write`, which works on host and cross builds alike.
+nolibc-rt  = { path = "../../nolibc-rt" }
+
+serde_json = { version = "1", default-features = false, features = ["alloc"] }
+
+# `script.rs` forks a helper binary and shuttles its stdio over pipes;
+# `rand` backs the per-run OAuth2 `state` nonce in the bootstrap flow.
+rustix     = { version = "1.1", default-features = false, features = ["alloc", "fs", "stdio", "process", "pipe", "event", "runtime", "rand", "net"] }

@@ -1,0 +1,153 @@
+name: ubus-compat
+
+# Builds the pinned upstream `ubusd` / `ubus` reference binaries once, then
+# runs the ubus compatibility corpus in STRICT mode (CELLCTL_UBUS_COMPAT=
+# require) so a missing fixture can never masquerade as a green run. A
+# scheduled, non-blocking job rebuilds upstream `master` to surface drift
+# before a deliberate rev bump.
+
+on:
+  push:
+    branches: [main, openwrt-compat]
+  pull_request:
+  schedule:
+    # Mondays 06:00 UTC — drift watch only (the master-build job).
+    - cron: "0 6 * * 1"
+
+concurrency:
+  group: ubus-compat-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Job A: build the pinned reference broker + CLI into .dep/bin and
+  # publish them as an artifact. Cached on the Dockerfile hash — the revs
+  # are pinned inside it, so an unchanged Dockerfile yields identical
+  # binaries and the docker build is skipped entirely.
+  build-dep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache pinned .dep binaries
+        id: cache-dep
+        uses: actions/cache@v4
+        with:
+          path: .dep/bin
+          key: dep-bin-${{ runner.os }}-${{ hashFiles('tools/ubusd-builder/Dockerfile') }}
+
+      - name: Set up Docker Buildx
+        if: steps.cache-dep.outputs.cache-hit != 'true'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build reference ubusd / ubus (pinned revs)
+        if: steps.cache-dep.outputs.cache-hit != 'true'
+        run: tools/ubusd-builder/build.sh
+
+      - name: Upload .dep artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dep-bin
+          path: .dep/bin
+          retention-days: 3
+
+  # Job B: fmt + clippy + the strict compat corpus + workspace tests on
+  # the pinned nightly (via rust-toolchain.toml). Depends on the pinned
+  # reference binaries.
+  compat:
+    needs: build-dep
+    runs-on: ubuntu-latest
+    env:
+      CELLCTL_UBUS_COMPAT: require
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch reference binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: dep-bin
+          path: .dep/bin
+
+      - name: Restore executable bit
+        # Artifacts do not preserve the exec bit; the harnesses spawn these.
+        run: chmod +x .dep/bin/ubusd .dep/bin/ubus .dep/bin/uci .dep/bin/rpcd
+
+      - name: Install pinned toolchain
+        # rust-toolchain.toml pins nightly + rust-src/rustfmt/clippy;
+        # `rustup show` triggers the install of exactly that.
+        run: rustup show
+
+      - name: Cargo cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: rustfmt
+        run: tools/cargo.sh fmt --all -- --check
+
+      - name: clippy
+        run: tools/cargo.sh clippy --workspace --no-default-features --features testing --lib --tests -- -D warnings
+
+      - name: Build the rs broker (harness spawns the binary)
+        run: tools/cargo.sh build -p ubusd-rs
+
+      - name: Strict ubus matrix (upstream / rs / parity / golden)
+        run: bash tools/ubus-compat-hook.sh
+
+      - name: Strict CLI + ACL + lifecycle + concurrency + daemon cross-checks
+        # Parallel by default: the harness is parallel-safe and the CLI
+        # listen barrier + contention-tolerant deadlines keep the suites
+        # deterministic under contention (docs §P7).
+        run: |
+          tools/cargo.sh test --no-default-features --features testing --test ubus_cli_cross
+          tools/cargo.sh test --no-default-features --features testing --test ubusd_acl
+          tools/cargo.sh test --no-default-features --features testing --test ubusd_fd_passing
+          tools/cargo.sh test --no-default-features --features testing --test ubusd_lifecycle
+          tools/cargo.sh test --no-default-features --features testing --test ubusd_concurrency
+          tools/cargo.sh test --no-default-features --features testing --test daemon_ubus
+
+      - name: Cross-impl compat suites (blobmsg↔JSON / UCI / rpcd session)
+        # Differential tests against the real OpenWrt C references
+        # (libblobmsg_json, uci, rpcd) shipped in .dep/bin. Strict mode
+        # (CELLCTL_UBUS_COMPAT=require) turns a missing reference into a
+        # hard failure so these can never silently skip in CI.
+        run: |
+          tools/cargo.sh test --no-default-features --features testing --test blobmsg_json_parity
+          tools/cargo.sh test -p ubus-testkit --test blobmsg_json_parity
+          tools/cargo.sh test -p ubusd-rs acl::
+          tools/cargo.sh test --no-default-features --features testing --test uci_parity
+          tools/cargo.sh test --no-default-features --features testing --test rpcd_session
+
+      - name: Fault-profile parity (fragment=3 + eintr_every=3)
+        run: bash tools/ubus-fault-check.sh
+
+      - name: ubus-testkit tests (fuzzer robustness + canonicalizer + wire parity)
+        run: tools/cargo.sh test -p ubus-testkit
+
+      - name: Workspace lib + smoke tests
+        run: tools/cargo.sh test --workspace --no-default-features --features testing --lib --tests
+
+  # Drift watch: rebuild upstream `master` (not the pinned revs) and run
+  # the strict matrix against it. Non-blocking — a red run means upstream
+  # changed a wire behavior we will need to reconcile at the next rev bump.
+  upstream-drift:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    env:
+      CELLCTL_UBUS_COMPAT: require
+      UBUSD_BUILD_ARGS: "--build-arg LIBUBOX_REV=master --build-arg UBUS_REV=master"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build reference ubusd / ubus from master
+        run: tools/ubusd-builder/build.sh
+      - name: Install pinned toolchain
+        run: rustup show
+      - name: Build the rs broker
+        run: tools/cargo.sh build -p ubusd-rs
+      - name: Strict ubus matrix against upstream master
+        run: bash tools/ubus-compat-hook.sh

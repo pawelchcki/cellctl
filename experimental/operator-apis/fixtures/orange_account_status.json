@@ -1,0 +1,41 @@
+{
+  "status": "ACTIVE",
+  "tariff": "Orange Free na Kartę",
+  "accountExpiryDate": "2026-08-12 00:00:00",
+  "fractions": {
+    "DATA": {
+      "balances": [],
+      "sum": { "amount": 5242880, "unit": "KB" },
+      "unlimited": []
+    },
+    "VOICE": {
+      "balances": [],
+      "sum": { "amount": 1800, "unit": "S" },
+      "unlimited": []
+    },
+    "SMS": {
+      "balances": [],
+      "sum": { "amount": 250, "unit": "PCS" },
+      "unlimited": []
+    }
+  },
+  "gc": {
+    "name": "General Cash",
+    "value": { "amount": 1234 },
+    "unit": "PLN",
+    "expiryDate": "2026-08-12 00:00:00"
+  },
+  "vases": [
+    {
+      "id": "VAS-100",
+      "name": "Pakiet GB Free",
+      "description": "5 GB Internet w Polsce",
+      "expiryDate": "2026-05-12 23:59:59"
+    },
+    {
+      "id": "VAS-200",
+      "name": "Bez limitu w sieci Orange",
+      "expiryDate": "2026-08-12 00:00:00"
+    }
+  ]
+}

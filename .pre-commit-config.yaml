@@ -1,0 +1,97 @@
+# Run via: uv run pre-commit run --all-files
+# Install hooks once: uv run pre-commit install
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: mixed-line-ending
+        args: [--fix=lf]
+
+  - repo: local
+    hooks:
+      - id: cargo-fmt
+        name: cargo fmt
+        entry: cargo fmt --all --
+        language: system
+        types: [rust]
+        pass_filenames: false
+
+      # Lint the lib + tests under the minimal `testing` feature set so the
+      # hook works at every checkpoint of the stack (the consolidated
+      # `datadog`/`otlp` feature names only exist after PR3 lands). Running
+      # `--all-features` would activate `bin`, which conflicts with the
+      # std-hosted integration test crate over `panic_impl`. Once the
+      # foundation stack lands on main, extend this to
+      # `testing,datadog,otlp` for sink-specific lint coverage.
+      - id: cargo-clippy-lib
+        name: cargo clippy (lib + tests)
+        entry: tools/cargo.sh clippy --workspace --no-default-features --features testing --lib --tests -- -D warnings
+        language: system
+        types: [rust]
+        pass_filenames: false
+
+      # Separately lint the bin path so we don't lose coverage of the
+      # no_main entrypoint and panic handler. Include `cli-operator` here
+      # because the operator subcommands are bin-only and deliberately stay
+      # out of the minimal `testing` feature set above.
+      - id: cargo-clippy-bin
+        name: cargo clippy (bin)
+        entry: tools/cargo.sh clippy --features bin,cli-operator --bins -- -D warnings
+        language: system
+        types: [rust]
+        pass_filenames: false
+
+      # Run operator-apis with its default `orange`/`play24` features.
+      # The workspace test arm below uses `--no-default-features`, which
+      # strips those defaults and leaves the feature-gated integration
+      # status tests compiled but with 0 runnable cases.
+      - id: cargo-test-operator-apis
+        name: cargo test (operator-apis defaults)
+        entry: tools/cargo.sh test -p operator-apis
+        language: system
+        types: [rust]
+        pass_filenames: false
+
+      # Run the lib + integration test suite under the same feature set as
+      # clippy so behavioral regressions are caught before push, not just
+      # in CI. Workspace-scoped so at-codec / at-engine tests run too — they
+      # don't need the cellctl-only `testing` feature dance, but their tests
+      # still compile under it (cellctl's `testing` forwards to
+      # `at-engine/testing`).
+      - id: cargo-test
+        name: cargo test (lib + tests)
+        entry: tools/cargo.sh test --workspace --no-default-features --features testing --lib --tests
+        language: system
+        types: [rust]
+        pass_filenames: false
+
+      # Cross-check the whole handshake file against a real upstream
+      # `ubusd`; when `.dep/bin/ubusd` exists, the wrapper enables strict
+      # mode so `_upstream` arms must run. Serial execution keeps
+      # broker-per-test lifecycles tidy.
+      - id: cargo-test-upstream-handshake
+        name: cargo test (ubusd_handshake against upstream)
+        entry: tools/ubus-compat-hook.sh
+        language: system
+        # `c` retriggers on LD_PRELOAD uid-spoof shim edits.
+        types_or: [rust, c]
+        pass_filenames: false
+
+      # Block reintroduction of the telemetry import boundary violation
+      # documented in CLAUDE.md. Paths cover both the new workspace crates
+      # (at-codec, at-engine) and the cellctl-side modules that must not
+      # pull `crate::telemetry::*` either (`src/platform`, `src/collector`).
+      # `experimental/` is in the list too: those crates take their HTTP
+      # client through an injected seam, so nothing in there may reach for
+      # cellctl's transport layer (see experimental/README.md).
+      - id: telemetry-boundary
+        name: at/engine/platform/collector/experimental must not import crate::telemetry
+        entry: bash -c '! grep -rE "use (crate::)?telemetry::" at-codec/src at-engine/src src/platform src/collector experimental'
+        language: system
+        pass_filenames: false
