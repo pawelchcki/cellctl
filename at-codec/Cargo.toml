@@ -1,12 +1,20 @@
 [package]
-name = "at-codec"
+name = "cellctl-at-codec"
 edition = "2021"
 version = "0.1.0"
-publish = false
+publish = ["crates-io"]
 license = "Apache-2.0"
 description = "Typed 3GPP TS 27.007 AT-command codecs (parser + per-command request/response). no_std + alloc."
+readme = "README.md"
+repository = "https://github.com/pawelchcki/cellctl"
+homepage = "https://github.com/pawelchcki/cellctl"
+documentation = "https://docs.rs/cellctl-at-codec"
+keywords = ["at-commands", "3gpp", "modem", "parser", "no-std"]
+categories = ["embedded", "encoding", "parser-implementations", "no-std"]
+include = ["Cargo.toml", "README.md", "CHANGELOG.md", "src/**"]
 
 [lib]
+name = "at_codec"
 path = "src/lib.rs"
 
 [dependencies]

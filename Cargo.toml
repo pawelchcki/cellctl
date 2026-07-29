@@ -90,8 +90,8 @@ cli-operator = [
 ]
 
 [dependencies]
-at-codec      = { path = "at-codec" }
-at-engine     = { path = "at-engine" }
+at-codec      = { package = "cellctl-at-codec", path = "at-codec" }
+at-engine     = { package = "cellctl-at-engine", path = "at-engine" }
 sms           = { path = "sms" }
 ubus          = { package = "cellctl-ubus", path = "ubus" }
 thiserror     = { version = "2", default-features = false }

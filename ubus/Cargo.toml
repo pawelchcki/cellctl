@@ -2,6 +2,7 @@
 name = "cellctl-ubus"
 edition = "2021"
 version = "0.1.0"
+publish = ["crates-io"]
 license = "Apache-2.0"
 description = "Pure-Rust no_std client and object provider for the OpenWrt ubus protocol"
 readme = "README.md"
@@ -10,7 +11,7 @@ homepage = "https://github.com/pawelchcki/cellctl"
 documentation = "https://docs.rs/cellctl-ubus"
 keywords = ["openwrt", "ubus", "ipc", "embedded", "no-std"]
 categories = ["embedded", "network-programming", "no-std"]
-include = ["Cargo.toml", "README.md", "src/**", "tests/**"]
+include = ["Cargo.toml", "README.md", "CHANGELOG.md", "src/**", "tests/**"]
 
 [lib]
 name = "ubus"
