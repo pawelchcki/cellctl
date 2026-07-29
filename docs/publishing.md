@@ -12,11 +12,11 @@ release lifecycle.
 
 | Release order | Path | crates.io package | Rust library |
 | ---: | --- | --- | --- |
-| 1 | `at-codec/` | `cellctl-at-codec` | `at_codec` |
-| 2 | `at-engine/` | `cellctl-at-engine` | `at_engine` |
+| 1 | `at-codec/` | `at-zero-codec` | `at_codec` |
+| 2 | `at-engine/` | `at-zero` | `at_engine` |
 
-Package names carry the project prefix while library targets keep their short
-import names. `cellctl-at-engine` depends on `cellctl-at-codec` with both a
+Package names form the AT Zero family while library targets keep their existing
+short import names. `at-zero` depends on `at-zero-codec` with both a
 crates.io version and a local path, so workspace builds use local sources and
 the packaged crate resolves its dependency from crates.io.
 
@@ -52,7 +52,7 @@ or when a protected retry is manually dispatched from `main`. The release job:
   crates.io token; and
 - creates per-package Git tags and GitHub releases.
 
-Workspace defaults produce tags such as `cellctl-at-codec-v0.1.1`. The workflow
+Workspace defaults produce tags such as `at-zero-codec-v0.1.1`. The workflow
 must never contain `CARGO_REGISTRY_TOKEN` or
 `rust-lang/crates-io-auth-action`.
 
@@ -89,23 +89,23 @@ versions require one temporary local token:
 4. Inspect and dry-run the codec:
 
    ```sh
-   cargo package -p cellctl-at-codec --list
-   cargo publish -p cellctl-at-codec --dry-run
-   cargo publish -p cellctl-at-codec
+   cargo package -p at-zero-codec --list
+   cargo publish -p at-zero-codec --dry-run
+   cargo publish -p at-zero-codec
    ```
 
-5. Wait until `cellctl-at-codec` `0.1.0` is visible in the registry index.
+5. Wait until `at-zero-codec` `0.1.0` is visible in the registry index.
 6. Inspect, dry-run, and publish the engine; its packaged codec dependency must
    resolve from crates.io:
 
    ```sh
-   cargo package -p cellctl-at-engine --list
-   cargo publish -p cellctl-at-engine --dry-run
-   cargo publish -p cellctl-at-engine
+   cargo package -p at-zero --list
+   cargo publish -p at-zero --dry-run
+   cargo publish -p at-zero
    ```
 
-7. Create matching `cellctl-at-codec-v0.1.0` and
-   `cellctl-at-engine-v0.1.0` GitHub releases at the exact published commit.
+7. Create matching `at-zero-codec-v0.1.0` and `at-zero-v0.1.0` GitHub releases
+   at the exact published commit.
 8. Configure both trusted publishers, enable trusted-only mode, and revoke the
    bootstrap token.
 

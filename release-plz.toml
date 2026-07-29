@@ -3,9 +3,9 @@ release = false
 release_always = false
 
 [[package]]
-name = "cellctl-at-codec"
+name = "at-zero-codec"
 release = true
 
 [[package]]
-name = "cellctl-at-engine"
+name = "at-zero"
 release = true

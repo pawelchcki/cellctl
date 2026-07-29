@@ -1,18 +1,18 @@
-# cellctl-at-engine
+# at-zero
 
 A synchronous, runtime-neutral AT-command session and framing engine for
 cellular modems. The crate is `no_std` with `alloc`.
 
-The package is published as `cellctl-at-engine`; its Rust library is named
+The package is published as `at-zero`; its Rust library is named
 `at_engine`.
 
 ```toml
 [dependencies]
-at-engine = { package = "cellctl-at-engine", version = "0.1" }
+at-engine = { package = "at-zero", version = "0.1" }
 ```
 
-`cellctl-at-engine` builds on
-[`cellctl-at-codec`](https://crates.io/crates/cellctl-at-codec) and provides:
+`at-zero` builds on
+[`at-zero-codec`](https://crates.io/crates/at-zero-codec) and provides:
 
 - a small synchronous `Transport` seam;
 - command framing, response classification, and per-command deadlines;
@@ -47,7 +47,7 @@ impl Transport for ModemPort {
 
 Production sessions are constructed with explicit clock and telemetry seams;
 there is no implicit platform clock. See the
-[API documentation](https://docs.rs/cellctl-at-engine) for `Session::with_seams`
+[API documentation](https://docs.rs/at-zero) for `Session::with_seams`
 and the available no-op telemetry and dump sinks.
 
 This is a pre-1.0 crate: public APIs may change between minor releases.
