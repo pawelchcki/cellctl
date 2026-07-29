@@ -209,7 +209,7 @@ adapters so protocol and state-machine code remains deterministic under test.
 | `at-codec/` | AT command encoding, response parsing, URCs, PLMN, and SMS PDU codecs |
 | `at-engine/` | Framing, sessions, retries, URC dispatch, recording, and replay |
 | `sms/` | Transport-independent SMS and USSD orchestration |
-| [`ubus/`](ubus/README.md) | Publishable `no_std` protocol crate plus the nested broker, compatibility testkit, and `libubox` FFI |
+| [`ubus-zero`](https://github.com/pawelchcki/ubus-zero) | External `no_std` OpenWrt ubus protocol library and compatibility project |
 | `nolibc-rt/` | Allocator, startup, stdio, process, networking, and time for freestanding binaries |
 | `mediatek/` | Experimental read-only MediaTek BootROM tooling |
 | `packaging/` | OpenWrt, LuCI, procd, systemd, and standalone IPK assets |
@@ -236,10 +236,9 @@ uv run pre-commit install
 uv run pre-commit run --all-files
 ```
 
-The ubus compatibility suites can run against the in-tree broker or real
-OpenWrt reference binaries. See
-[`docs/ubus-compat-testing.md`](docs/ubus-compat-testing.md) for the matrix,
-builder, fault profiles, and golden-update workflow.
+The reusable ubus protocol and its cross-broker compatibility suite live in
+[`ubus-zero`](https://github.com/pawelchcki/ubus-zero). Cellctl retains its
+Linux transport adapter and product-level daemon/rpcd integration tests.
 
 The reusable-crate release order and the boundary between public and internal
 packages are recorded in [`docs/publishing.md`](docs/publishing.md).

@@ -3,10 +3,6 @@ release = false
 release_always = false
 
 [[package]]
-name = "cellctl-ubus"
-release = true
-
-[[package]]
 name = "cellctl-at-codec"
 release = true
 

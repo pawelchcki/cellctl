@@ -27,11 +27,3 @@ build-mediatek = [
     "--no-default-features", "--features", "bin,linux-usbfs",
     "--bin", "mediatek",
 ]
-
-# Artifact-dependencies (nightly): lets ubus-testkit depend on the
-# ubusd-rs *binary*, so cargo guarantees the broker under test is
-# freshly built - kills the stale target/debug/ubusd-rs class.
-# This nightly's cargo rejects the `cargo-features = ["bindeps"]`
-# manifest line; the [unstable] gate is the working spelling.
-[unstable]
-bindeps = true

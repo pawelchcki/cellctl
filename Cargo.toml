@@ -9,10 +9,6 @@ members = [
     "mediatek",
     "nolibc-rt",
     "sms",
-    "ubus",
-    "ubus/broker",
-    "ubus/libubox-sys",
-    "ubus/testkit",
     # Unfinished / no API stability — see `experimental/README.md`. Kept in
     # the workspace so they build and test in CI, but nothing outside
     # `experimental/` may depend on them except through an off-by-default
@@ -93,7 +89,7 @@ cli-operator = [
 at-codec      = { package = "cellctl-at-codec", path = "at-codec" }
 at-engine     = { package = "cellctl-at-engine", path = "at-engine" }
 sms           = { path = "sms" }
-ubus          = { package = "cellctl-ubus", path = "ubus" }
+ubus          = { package = "ubus-zero", git = "https://github.com/pawelchcki/ubus-zero", rev = "8dc841f2a1a3e08bc164948aff459a74a7f9ce2e" }
 thiserror     = { version = "2", default-features = false }
 rustix        = { version = "1.1", default-features = false, features = ["alloc", "net", "rand", "fs", "termios", "stdio", "time", "thread", "process", "event", "runtime"] }
 hashbrown     = { version = "0.14", default-features = false }
@@ -161,10 +157,10 @@ prost-build = { version = "0.13", optional = true, default-features = false }
 protox      = { version = "0.7", optional = true }
 
 [dev-dependencies]
-ubus-testkit = { path = "ubus/testkit" }
-# Keep the in-tree broker crate in the root dev graph; `ubus-testkit`
-# locates the broker binary through its cargo artifact-dependency.
-ubusd-rs     = { path = "ubus/broker" }
+ubus-testkit = { git = "https://github.com/pawelchcki/ubus-zero", rev = "8dc841f2a1a3e08bc164948aff459a74a7f9ce2e" }
+# Cellctl-specific integration tests use the private compatibility broker from
+# ubus-zero. CI builds the binary and exposes it through UBUS_ZERO_UBUSD_RS.
+ubusd-rs     = { git = "https://github.com/pawelchcki/ubus-zero", rev = "8dc841f2a1a3e08bc164948aff459a74a7f9ce2e" }
 # Parametric tests: `#[rstest] #[case::upstream(...)] #[case::rs(...)]`
 # fans one body into one cargo test per broker flavour. Pulled in via
 # `default-features = false` to skip the wide/regex/futures features

@@ -1,36 +1,8 @@
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
 
-    // The integration test binaries under `tests/` link against
-    // libubus / libubox via the `ubus-testkit::LibuboxClient` arm.
-    // ubus/libubox-sys/build.rs would normally embed the rpath via
-    // `cargo:rustc-link-arg=-Wl,-rpath,...`, but that directive only
-    // applies to the crate that emits it — not downstream test
-    // binaries owned by `cellctl`. Re-emit the rpath here when the
-    // `.dep/bin/` artifacts are present so tests can `dlopen` the
-    // bullseye-built libubox/libubus without `LD_LIBRARY_PATH`.
-    embed_libubox_rpath();
-
     #[cfg(feature = "advanced-telemetry-sink")]
     compile_otlp_protos();
-}
-
-fn embed_libubox_rpath() {
-    let manifest_dir =
-        std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR set by cargo");
-    let dep_bin = std::path::Path::new(&manifest_dir).join(".dep/bin");
-    println!("cargo:rerun-if-changed={}", dep_bin.display());
-    if dep_bin.join("libubus.so").is_file() && dep_bin.join("libubox.so").is_file() {
-        // Only the test binaries need this — the production
-        // `aarch64-unknown-linux-none` bin never loads .dep/bin/ libs
-        // and uses `rust-lld` directly, which rejects the `-Wl,...`
-        // gcc-driver flag spelling. `rustc-link-arg-tests` scopes
-        // the rpath to integration test artifacts.
-        println!(
-            "cargo:rustc-link-arg-tests=-Wl,-rpath,{}",
-            dep_bin.display()
-        );
-    }
 }
 
 // `otlp`-gated: compile vendored .proto under `proto/` into prost types via

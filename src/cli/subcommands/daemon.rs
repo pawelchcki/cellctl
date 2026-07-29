@@ -143,11 +143,11 @@ pub fn cli_dispatch(args: alloc::vec::Vec<alloc::string::String>) -> i32 {
             // spawn primitive available without pulling in std), so
             // the dev-loop convenience of "single binary, no
             // separate broker" requires extra plumbing we haven't
-            // landed yet. Run `target/debug/ubusd-rs --socket
-            // /var/run/ubus.sock` separately for now.
+            // landed yet. Run an OpenWrt `ubusd` (or the development
+            // `ubusd-rs` broker from ubus-zero) separately for now.
             nolibc_rt::eprintln!(
                 "daemon: --embed-ubusd is not yet supported on this build; \
-                 spawn target/debug/ubusd-rs separately"
+                 spawn ubusd separately"
             );
             return 64;
         } else if a == "--help" || a == "-h" {

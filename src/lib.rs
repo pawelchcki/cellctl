@@ -1,6 +1,5 @@
 #![no_std]
 #![cfg_attr(not(test), no_main)]
-#![cfg_attr(test, feature(macro_metavar_expr_concat))]
 #![allow(clippy::module_inception)]
 
 extern crate alloc;

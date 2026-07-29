@@ -71,18 +71,6 @@ repos:
         types: [rust]
         pass_filenames: false
 
-      # Cross-check the whole handshake file against a real upstream
-      # `ubusd`; when `.dep/bin/ubusd` exists, the wrapper enables strict
-      # mode so `_upstream` arms must run. Serial execution keeps
-      # broker-per-test lifecycles tidy.
-      - id: cargo-test-upstream-handshake
-        name: cargo test (ubusd_handshake against upstream)
-        entry: tools/ubus-compat-hook.sh
-        language: system
-        # `c` retriggers on LD_PRELOAD uid-spoof shim edits.
-        types_or: [rust, c]
-        pass_filenames: false
-
       # Block reintroduction of the telemetry import boundary violation
       # documented in CLAUDE.md. Paths cover both the new workspace crates
       # (at-codec, at-engine) and the cellctl-side modules that must not
