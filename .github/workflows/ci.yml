@@ -68,6 +68,6 @@ jobs:
           test "$(
             cargo metadata --no-deps --format-version 1 |
               jq -c '[.packages[] | select(.publish != []) | .name] | sort'
-          )" = '["cellctl-at-codec","cellctl-at-engine"]'
-          cargo package -p cellctl-at-codec --list
-          cargo package -p cellctl-at-engine --list
+          )" = '["at-zero","at-zero-codec"]'
+          cargo package -p at-zero-codec --list
+          cargo package -p at-zero --list

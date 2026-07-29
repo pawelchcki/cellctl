@@ -86,8 +86,8 @@ cli-operator = [
 ]
 
 [dependencies]
-at-codec      = { package = "cellctl-at-codec", path = "at-codec" }
-at-engine     = { package = "cellctl-at-engine", path = "at-engine" }
+at-codec      = { package = "at-zero-codec", path = "at-codec" }
+at-engine     = { package = "at-zero", path = "at-engine" }
 sms           = { path = "sms" }
 ubus          = { package = "ubus-zero", git = "https://github.com/pawelchcki/ubus-zero", rev = "8dc841f2a1a3e08bc164948aff459a74a7f9ce2e" }
 thiserror     = { version = "2", default-features = false }

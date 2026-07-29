@@ -71,6 +71,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "at-zero"
+version = "0.1.0"
+dependencies = [
+ "at-zero-codec",
+ "heapless 0.8.0",
+ "spin 0.9.9",
+ "thiserror 2.0.19",
+]
+
+[[package]]
+name = "at-zero-codec"
+version = "0.1.0"
+dependencies = [
+ "bitflags",
+ "heapless 0.8.0",
+ "serde",
+ "thiserror 2.0.19",
+]
+
+[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -157,10 +177,10 @@ dependencies = [
 name = "cellctl"
 version = "0.1.0"
 dependencies = [
+ "at-zero",
+ "at-zero-codec",
  "base64 0.22.1",
  "bitflags",
- "cellctl-at-codec",
- "cellctl-at-engine",
  "dns-protocol",
  "embedded-io",
  "embedded-io-async",
@@ -187,26 +207,6 @@ dependencies = [
  "ubus-testkit",
  "ubus-zero",
  "ubusd-rs",
-]
-
-[[package]]
-name = "cellctl-at-codec"
-version = "0.1.0"
-dependencies = [
- "bitflags",
- "heapless 0.8.0",
- "serde",
- "thiserror 2.0.19",
-]
-
-[[package]]
-name = "cellctl-at-engine"
-version = "0.1.0"
-dependencies = [
- "cellctl-at-codec",
- "heapless 0.8.0",
- "spin 0.9.9",
- "thiserror 2.0.19",
 ]
 
 [[package]]
@@ -1681,7 +1681,7 @@ checksum = "8ed6a63f02c8539c91a8685a86f4099661ba3da017932f6ebbea6de3f0fa7c90"
 name = "sms"
 version = "0.1.0"
 dependencies = [
- "cellctl-at-codec",
+ "at-zero-codec",
  "serde",
  "serde_json",
  "thiserror 2.0.19",

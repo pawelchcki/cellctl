@@ -191,9 +191,9 @@ flowchart TD
     Daemon --> SMS["SMS / USSD"]
     Daemon --> Observe["observability"]
 
-    Bringup --> Engine["cellctl-at-engine"]
+    Bringup --> Engine["at-zero"]
     SMS --> Engine
-    Engine --> Codec["cellctl-at-codec"]
+    Engine --> Codec["at-zero-codec"]
     Engine --> TTY["TTY / USB topology"]
 ```
 

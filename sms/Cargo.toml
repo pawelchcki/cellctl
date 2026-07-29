@@ -10,7 +10,7 @@ description = "High-level SMS / USSD orchestration. Storage + ModemBus seams; no
 path = "src/lib.rs"
 
 [dependencies]
-at-codec  = { package = "cellctl-at-codec", path = "../at-codec" }
+at-codec  = { package = "at-zero-codec", path = "../at-codec" }
 thiserror = { version = "2", default-features = false }
 serde     = { version = "1", default-features = false, features = ["alloc", "derive"] }
 serde_json = { version = "1", default-features = false, features = ["alloc"] }

@@ -1,15 +1,15 @@
-# cellctl-at-codec
+# at-zero-codec
 
 Typed, allocation-conscious codecs for AT commands used by cellular modems.
 The crate is `no_std` with `alloc` and contains no transport, clock, logging,
 or operating-system integration.
 
-The package is published as `cellctl-at-codec`; its Rust library is named
+The package is published as `at-zero-codec`; its Rust library is named
 `at_codec`.
 
 ```toml
 [dependencies]
-at-codec = { package = "cellctl-at-codec", version = "0.1" }
+at-codec = { package = "at-zero-codec", version = "0.1" }
 ```
 
 The crate provides:
@@ -39,7 +39,7 @@ assert_eq!(quality, SignalQuality { rssi: 18, ber: 3 });
 
 Applications that need framing, deadlines, retry gates, URC dispatch, and
 record/replay can pair this crate with
-[`cellctl-at-engine`](https://crates.io/crates/cellctl-at-engine).
+[`at-zero`](https://crates.io/crates/at-zero).
 
 This is a pre-1.0 crate: public APIs may change between minor releases.
 
