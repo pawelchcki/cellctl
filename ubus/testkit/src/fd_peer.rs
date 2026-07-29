@@ -14,6 +14,7 @@ use rustix::net::{
 use rustix::{
     fd::{BorrowedFd, OwnedFd},
     io::{IoSlice, IoSliceMut},
+    pipe::{pipe_with, PipeFlags},
 };
 use ubus::error::UbusError;
 use ubus::wire::{Codec, Frame};
@@ -168,13 +169,26 @@ impl FdPeer {
 
 /// Create the read and write ends of a pipe for SCM_RIGHTS round-trip tests.
 pub fn pipe() -> io::Result<(OwnedFd, OwnedFd)> {
-    rustix::pipe::pipe().map_err(|e| io::Error::from_raw_os_error(e.raw_os_error()))
+    pipe_with(PipeFlags::CLOEXEC).map_err(|e| io::Error::from_raw_os_error(e.raw_os_error()))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use rustix::fd::AsFd;
+    use rustix::io::{fcntl_getfd, FdFlags};
+
+    #[test]
+    fn pipe_ends_are_closed_on_exec() -> io::Result<()> {
+        let (read_end, write_end) = pipe()?;
+
+        for fd in [&read_end, &write_end] {
+            let flags =
+                fcntl_getfd(fd).map_err(|e| io::Error::from_raw_os_error(e.raw_os_error()))?;
+            assert!(flags.contains(FdFlags::CLOEXEC));
+        }
+        Ok(())
+    }
 
     #[test]
     fn passes_pipe_fd_over_socketpair() -> io::Result<()> {
