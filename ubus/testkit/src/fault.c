@@ -64,7 +64,7 @@
  * interposers such as this one. That gap is by design: `ubusd-rs`
  * covers the same shed point through its `testing`-gated write
  * governor seam (`Config::tx_governor`), exercised by
- * `slow_subscriber_evicted_when_tx_buf_caps` in ubusd-rs/tests/smoke.rs.
+ * `slow_subscriber_evicted_when_tx_buf_caps` in ubus/broker/tests/smoke.rs.
  * Cross-broker client-to-broker fragmentation is covered separately by
  * WireTap, which sits on the actual socket stream and affects both.
  */

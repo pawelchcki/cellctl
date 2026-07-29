@@ -3,7 +3,7 @@ fn main() {
 
     // The integration test binaries under `tests/` link against
     // libubus / libubox via the `ubus-testkit::LibuboxClient` arm.
-    // libubox-sys/build.rs would normally embed the rpath via
+    // ubus/libubox-sys/build.rs would normally embed the rpath via
     // `cargo:rustc-link-arg=-Wl,-rpath,...`, but that directive only
     // applies to the crate that emits it — not downstream test
     // binaries owned by `cellctl`. Re-emit the rpath here when the

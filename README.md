@@ -209,10 +209,7 @@ adapters so protocol and state-machine code remains deterministic under test.
 | `at-codec/` | AT command encoding, response parsing, URCs, PLMN, and SMS PDU codecs |
 | `at-engine/` | Framing, sessions, retries, URC dispatch, recording, and replay |
 | `sms/` | Transport-independent SMS and USSD orchestration |
-| `ubus/` | `no_std` ubus client and object-provider protocol |
-| `ubusd-rs/` | Pure-Rust reimplementation of the OpenWrt broker |
-| `ubus-testkit/` | Cross-broker fixtures, matrix runners, goldens, and fault injection |
-| `libubox-sys/` | Focused FFI used for real `libubus` compatibility roles |
+| [`ubus/`](ubus/README.md) | Publishable `no_std` protocol crate plus the nested broker, compatibility testkit, and `libubox` FFI |
 | `nolibc-rt/` | Allocator, startup, stdio, process, networking, and time for freestanding binaries |
 | `mediatek/` | Experimental read-only MediaTek BootROM tooling |
 | `packaging/` | OpenWrt, LuCI, procd, systemd, and standalone IPK assets |
@@ -243,6 +240,9 @@ The ubus compatibility suites can run against the in-tree broker or real
 OpenWrt reference binaries. See
 [`docs/ubus-compat-testing.md`](docs/ubus-compat-testing.md) for the matrix,
 builder, fault profiles, and golden-update workflow.
+
+The reusable-crate release order and the boundary between public and internal
+packages are recorded in [`docs/publishing.md`](docs/publishing.md).
 
 Build the separate freestanding MediaTek utility with:
 

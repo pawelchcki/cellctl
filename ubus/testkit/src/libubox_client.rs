@@ -214,7 +214,7 @@ impl LibuboxClient {
             panic!(
                 "libubox-sys was built without cfg(have_libubox), but .dep/bin/libubus.so exists; \
                  this usually means Cargo replayed a poisoned failed libubox-sys build-script \
-                 probe cache. Remedy: touch libubox-sys/build.rs and rebuild."
+                 probe cache. Remedy: touch ubus/libubox-sys/build.rs and rebuild."
             );
         }
         Ok(None)
@@ -246,6 +246,7 @@ impl LibuboxClient {
 #[cfg(not(have_libubox))]
 fn libubus_artifact_exists() -> bool {
     [
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../../.dep/bin/libubus.so"),
         concat!(env!("CARGO_MANIFEST_DIR"), "/../.dep/bin/libubus.so"),
         concat!(env!("CARGO_MANIFEST_DIR"), "/.dep/bin/libubus.so"),
     ]

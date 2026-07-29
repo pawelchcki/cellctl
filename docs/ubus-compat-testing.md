@@ -1,6 +1,6 @@
 # UBUS compat testing — target design
 
-Status: landed (2026-07-11). Owner: ubus/ubusd-rs/ubus-testkit. P1–P5 shipped
+Status: landed (2026-07-11). Owner: ubus/{broker,testkit}. P1–P5 shipped
 (strict skips, tap-everywhere canonical byte-diff across upstream/rs/parity/
 golden arms, the LD_PRELOAD shim family, event-bus + backpressure + CLI
 coverage); P6 shipped with a scope correction (see §P6); P7 report + CI
@@ -49,8 +49,8 @@ deliberately.
 | `tests/ubusd_handshake.rs` (~17 rstest scenarios × upstream/rs) | decoded-view behavior parity | wire-level divergence our client tolerates (e.g. `hdr.peer` echo — client matches replies by seq only) |
 | `tests/ubus_cli_cross.rs` (real `ubus` CLI × both brokers) | JSON→blobmsg→wire round-trip, real-client hangs | anything the 3 covered CLI verbs don't touch |
 | `LibuboxClient` (FFI, `have_libubox` cfg) | libubox-shaped `UBUS_ATTR_DATA` against our server | silently stubs out when the cfg is unset (cache poisoning) |
-| `WireTap` + `ubus-testkit/tests/wire_parity.rs` | byte-level broker divergence | only 1 scenario (empty LOOKUP); ids make other scenarios non-comparable raw |
-| `ubusd-rs/tests/smoke.rs` | rs-only invariants (backpressure, malformed frames, id exhaustion) | upstream's behavior for the same inputs (not matrixed) |
+| `WireTap` + `ubus/testkit/tests/wire_parity.rs` | byte-level broker divergence | only 1 scenario (empty LOOKUP); ids make other scenarios non-comparable raw |
+| `ubus/broker/tests/smoke.rs` | rs-only invariants (backpressure, malformed frames, id exhaustion) | upstream's behavior for the same inputs (not matrixed) |
 | uid-spoof shim (`getsockopt(SO_PEERCRED)` → 0:0:1, `mkdir` interposer) | unlocks non-root runs of upstream | ACL *deny* paths never exercised; single fixed identity |
 
 ## 2. Failure classes the design must kill
@@ -88,12 +88,12 @@ Seven pillars. Each is independently landable; ordering in §5.
   disk but the `have_libubox` cfg is unset (the poisoning signature), the testkit
   panics unconditionally. Same if `.dep/bin/ubusd` exists but `locate_ubusd` fails.
   A legitimate skip is only "the dependency genuinely isn't there".
-- `libubox-sys/build.rs` emits `cargo:rerun-if-changed` on the resolved `.dep`
+- `ubus/libubox-sys/build.rs` emits `cargo:rerun-if-changed` on the resolved `.dep`
   library/header paths (and on the *absence marker* — the probed directory), so a
   later-populated or touched `.dep` invalidates the cached failed probe.
 - **Kill binary staleness with cargo artifact-dependencies** (nightly `bindeps`,
   already on pinned nightly): `ubus-testkit` declares
-  `ubusd-rs = { path = "../ubusd-rs", artifact = "bin" }`; `UbusdHarness::start_rust`
+  `ubusd-rs = { path = "../broker", artifact = "bin" }`; `UbusdHarness::start_rust`
   uses `env!("CARGO_BIN_FILE_UBUSD_RS")` first. Cargo then guarantees the broker
   binary is rebuilt before any dependent test runs. Fallback if bindeps misbehaves:
   the pre-commit hook entry becomes `tools/cargo.sh build -p ubusd-rs && tools/cargo.sh test …`.
@@ -152,7 +152,7 @@ Byte-parity must not depend on `.dep/bin/ubusd` being present.
 
 - `tools/ubus-record` (a `ubus-testkit` bin target): runs the scenario corpus against
   upstream under `require` mode and writes
-  `ubus-testkit/goldens/<scenario>.wire.json` — the canonical transcript (both
+  `ubus/testkit/goldens/<scenario>.wire.json` — the canonical transcript (both
   directions, per connection, interleave order) plus a manifest: pinned ubus/libubox
   revs, scenario name, shim profile.
 - New always-on arm `_golden`: a **wire replay VM** drives ubusd-rs from the golden:
@@ -176,7 +176,7 @@ Byte-parity must not depend on `.dep/bin/ubusd` being present.
 The uid-spoof shim proved the pattern: syscall-surface interposition is the least
 invasive way to control the environment a reference binary sees — no root, no
 namespaces, no upstream patches. P4 ships a small shim family built by
-`ubus-testkit/build.rs`, env-configured, and appended (never replacing)
+`ubus/testkit/build.rs`, env-configured, and appended (never replacing)
 `LD_PRELOAD`:
 
 1. **`uid_spoof.c` as configurable peercred shim**:
@@ -384,7 +384,7 @@ Wire surface × scenario status (■ covered, □ missing, ◪ rs-only in smoke.
 ### P5.2 — Real-libubus multi-role notes (2026-07-13)
 
 Until now real libubus only ever played invoke-client (`LibuboxClient`). The
-`LibuboxHost` fixture (`ubus-testkit/src/libubox_host.rs`, built on the
+`LibuboxHost` fixture (`ubus/testkit/src/libubox_host.rs`, built on the
 `libubox-sys` server-role FFI) lets real libubus play **object server, subscriber,
 publisher, and event listener/sender** against either broker, so the (seq,peer)-
 matching divergence class that only real libubus catches is now exercised across
@@ -433,7 +433,7 @@ single-threaded. Not a regression from the libubus work.
   canonical response transcripts equal AND liveness equivalence (both alive, or both
   closed the peer).
 - Bounded corpus in normal `cargo test` (e.g. 256 seeds, seconds), a `--ignored
-  fuzz_long` for soak runs, and `ubus-testkit/corpus/*.bin` checked-in regressions:
+  fuzz_long` for soak runs, and `ubus/testkit/corpus/*.bin` checked-in regressions:
   every divergence the fuzzer ever finds becomes a named regression case (per the
   bugs-need-tests rule).
 - No `Date`/randomness leaks: seeds are literals or env-provided; failures print the
@@ -441,7 +441,7 @@ single-threaded. Not a regression from the libubus work.
 
 **Landed — scope correction (2026-07-11).** The generator, driver, per-connection
 canonicalizer, tolerant response oracle, corpus mechanism, and soak all shipped
-(`ubus-testkit/tests/differential_fuzz.rs`). But the "canonical response transcripts
+(`ubus/testkit/tests/differential_fuzz.rs`). But the "canonical response transcripts
 equal" oracle proved to be the wrong gate for arbitrary inputs: probing showed
 `ubusd-rs` diverges from upstream on the **majority** of arbitrary/stateless frames
 across many message types (e.g. rs answers a garbage `UNSUBSCRIBE` with `STATUS(0)`

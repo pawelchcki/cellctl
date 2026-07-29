@@ -77,7 +77,7 @@ fn main() {
 /// or it exits 127 at load time outside `LD_LIBRARY_PATH` wrappers.
 fn embed_libubox_rpath() {
     let manifest_dir = env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR set by cargo");
-    let dep_bin = std::path::Path::new(&manifest_dir).join("../.dep/bin");
+    let dep_bin = std::path::Path::new(&manifest_dir).join("../../.dep/bin");
     println!("cargo:rerun-if-changed={}", dep_bin.display());
     if dep_bin.join("libubus.so").is_file() && dep_bin.join("libubox.so").is_file() {
         println!(

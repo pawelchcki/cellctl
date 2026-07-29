@@ -12,8 +12,8 @@ build = "build.rs"
 path = "src/lib.rs"
 
 [dependencies]
-ubus   = { path = "../ubus" }
-ubusd-rs = { path = "../ubusd-rs", artifact = "bin" }
+ubus   = { package = "cellctl-ubus", path = ".." }
+ubusd-rs = { path = "../broker", artifact = "bin" }
 rustix = { version = "1.1", default-features = false, features = ["alloc", "net", "fs", "process", "time"] }
 
 # `libubox-sys` is Linux-only (libubox/libubus only build on Linux)

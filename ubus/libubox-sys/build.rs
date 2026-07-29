@@ -4,7 +4,7 @@
 //! constants probed from a tiny C program. When absent, silent-skip
 //! (cargo:warning=) so `cargo check` on a fresh clone still succeeds.
 //!
-//! Plain `cc` (not the `cc` crate) — matches `ubus-testkit/build.rs`,
+//! Plain `cc` (not the `cc` crate) — matches `ubus/testkit/build.rs`,
 //! keeps the dep tree minimal for what is essentially a 30-line probe.
 
 use std::env;
@@ -31,7 +31,11 @@ fn main() {
     let manifest_dir: PathBuf = env::var_os("CARGO_MANIFEST_DIR")
         .expect("CARGO_MANIFEST_DIR set by cargo")
         .into();
-    let workspace_root = manifest_dir.parent().expect("workspace root").to_path_buf();
+    let workspace_root = manifest_dir
+        .parent()
+        .and_then(Path::parent)
+        .expect("workspace root")
+        .to_path_buf();
     let dep_bin = workspace_root.join(".dep/bin");
     println!("cargo:rerun-if-changed={}", dep_bin.display());
     emit_probe_dir_reruns(&workspace_root);
@@ -102,7 +106,7 @@ fn main() {
     println!("cargo:rustc-env=CELLCTL_LIBUBOX_DIR={}", dep_bin.display());
     println!("cargo:rustc-cfg=have_libubox");
     // Metadata exported via the `links = "ubox"` key: dependent build
-    // scripts (notably `ubus-testkit/build.rs`) read DEP_UBOX_LIBUBOX
+    // scripts (notably `ubus/testkit/build.rs`) read DEP_UBOX_LIBUBOX
     // and forward `cfg(have_libubox)` into their own crate.
     println!("cargo:libubox=ready");
 }

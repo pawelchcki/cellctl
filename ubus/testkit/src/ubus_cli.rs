@@ -91,10 +91,10 @@ fn locate_ubus_cli<E: CliLocateEnv>(env: &E) -> Option<std::ffi::OsString> {
             }
         }
     }
-    // CARGO_MANIFEST_DIR is `ubus-testkit/`; the workspace root is one
-    // `..` up — same `.dep/bin/ubus` either way.
+    // CARGO_MANIFEST_DIR is `ubus/testkit/`; the workspace root is two
+    // `..` components up. Keep the older fallbacks for standalone use.
     if let Some(manifest) = env.manifest_dir() {
-        for relative in [".dep/bin/ubus", "../.dep/bin/ubus"] {
+        for relative in [".dep/bin/ubus", "../.dep/bin/ubus", "../../.dep/bin/ubus"] {
             let candidate = Path::new(&manifest).join(relative);
             if env.is_file(&candidate) {
                 return Some(candidate.into_os_string());
@@ -158,9 +158,9 @@ mod tests {
     fn cellctl_ubus_cli_wins_over_dep_bin() {
         let e = env(
             Some("/explicit/ubus"),
-            Some("/repo/ubus-testkit"),
+            Some("/repo/ubus/testkit"),
             None,
-            &["/explicit/ubus", "/repo/ubus-testkit/.dep/bin/ubus"],
+            &["/explicit/ubus", "/repo/ubus/testkit/.dep/bin/ubus"],
         );
         assert_eq!(locate_ubus_cli(&e), Some(OsString::from("/explicit/ubus")));
     }
@@ -169,13 +169,13 @@ mod tests {
     fn cellctl_ubus_cli_pointing_at_missing_file_falls_through() {
         let e = env(
             Some("/missing/ubus"),
-            Some("/repo/ubus-testkit"),
+            Some("/repo/ubus/testkit"),
             None,
-            &["/repo/ubus-testkit/.dep/bin/ubus"],
+            &["/repo/ubus/testkit/.dep/bin/ubus"],
         );
         assert_eq!(
             locate_ubus_cli(&e),
-            Some(OsString::from("/repo/ubus-testkit/.dep/bin/ubus")),
+            Some(OsString::from("/repo/ubus/testkit/.dep/bin/ubus")),
         );
     }
 
@@ -191,16 +191,16 @@ mod tests {
     }
 
     #[test]
-    fn dep_bin_one_up_is_resolved_when_running_from_workspace_member() {
+    fn dep_bin_two_up_is_resolved_from_nested_workspace_member() {
         let e = env(
             None,
-            Some("/repo/ubus-testkit"),
+            Some("/repo/ubus/testkit"),
             None,
-            &["/repo/ubus-testkit/../.dep/bin/ubus"],
+            &["/repo/ubus/testkit/../../.dep/bin/ubus"],
         );
         assert_eq!(
             locate_ubus_cli(&e),
-            Some(OsString::from("/repo/ubus-testkit/../.dep/bin/ubus")),
+            Some(OsString::from("/repo/ubus/testkit/../../.dep/bin/ubus")),
         );
     }
 

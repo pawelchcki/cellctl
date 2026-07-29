@@ -13,7 +13,7 @@ fn main() {
 /// on the dev-only broker bin is benign.
 fn embed_libubox_rpath() {
     let manifest_dir = env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR set by cargo");
-    let dep_bin = std::path::Path::new(&manifest_dir).join("../.dep/bin");
+    let dep_bin = std::path::Path::new(&manifest_dir).join("../../.dep/bin");
     println!("cargo:rerun-if-changed={}", dep_bin.display());
     if dep_bin.join("libubus.so").is_file() && dep_bin.join("libubox.so").is_file() {
         println!("cargo:rustc-link-arg=-Wl,-rpath,{}", dep_bin.display());

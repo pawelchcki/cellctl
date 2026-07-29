@@ -231,7 +231,7 @@ fn locate_rpcd() -> Option<OsString> {
             return Some(path);
         }
     }
-    for relative in [".dep/bin/rpcd", "../.dep/bin/rpcd"] {
+    for relative in [".dep/bin/rpcd", "../.dep/bin/rpcd", "../../.dep/bin/rpcd"] {
         let candidate = Path::new(env!("CARGO_MANIFEST_DIR")).join(relative);
         if candidate.is_file() {
             return Some(candidate.into_os_string());

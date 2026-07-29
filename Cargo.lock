@@ -86,7 +86,7 @@ version = "0.1.0"
 dependencies = [
  "at-codec",
  "heapless 0.8.0",
- "spin",
+ "spin 0.9.8",
  "thiserror 2.0.18",
 ]
 
@@ -181,6 +181,7 @@ dependencies = [
  "at-engine",
  "base64 0.22.1",
  "bitflags",
+ "cellctl-ubus",
  "dns-protocol",
  "embedded-io",
  "embedded-io-async",
@@ -202,11 +203,18 @@ dependencies = [
  "serde",
  "serde_json",
  "sms",
- "spin",
+ "spin 0.9.8",
  "thiserror 2.0.18",
- "ubus",
  "ubus-testkit",
  "ubusd-rs",
+]
+
+[[package]]
+name = "cellctl-ubus"
+version = "0.1.0"
+dependencies = [
+ "spin 0.12.2",
+ "thiserror 2.0.18",
 ]
 
 [[package]]
@@ -853,7 +861,7 @@ version = "1.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bbd2bcb4c963f2ddae06a2efc7e9f3591312473c50c6685e1f298068316e66fe"
 dependencies = [
- "spin",
+ "spin 0.9.8",
 ]
 
 [[package]]
@@ -1732,6 +1740,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6980e8d7511241f8acf4aebddbb1ff938df5eebe98691418c4468d0b72a96a67"
 
 [[package]]
+name = "spin"
+version = "0.12.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8abadc99fd9c7bbb7d0ca2b31d72a067d0c0dcd7aad25ab8cac71ba91417694b"
+
+[[package]]
 name = "spki"
 version = "0.7.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1863,20 +1877,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "40ce102ab67701b8526c123c1bab5cbe42d7040ccfd0f64af1a385808d2f43de"
 
 [[package]]
-name = "ubus"
-version = "0.1.0"
-dependencies = [
- "spin",
- "thiserror 2.0.18",
-]
-
-[[package]]
 name = "ubus-testkit"
 version = "0.1.0"
 dependencies = [
+ "cellctl-ubus",
  "libubox-sys",
  "rustix",
- "ubus",
  "ubusd-rs",
 ]
 
@@ -1884,6 +1890,7 @@ dependencies = [
 name = "ubusd-rs"
 version = "0.1.0"
 dependencies = [
+ "cellctl-ubus",
  "libc",
  "log",
  "nolibc-rt",
@@ -1891,7 +1898,6 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.18",
- "ubus",
  "ubus-testkit",
 ]
 

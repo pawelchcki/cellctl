@@ -536,10 +536,14 @@ pub(crate) fn locate_ubusd<E: LocateEnv>(env: &E) -> Option<std::ffi::OsString> 
             }
         }
     }
-    // CARGO_MANIFEST_DIR is `ubus-testkit/`; the workspace root is one
-    // `..` up — same `.dep/bin/ubusd` either way.
+    // CARGO_MANIFEST_DIR is `ubus/testkit/`; the workspace root is two
+    // `..` components up. Keep the older fallbacks for standalone use.
     if let Some(manifest) = env.manifest_dir() {
-        for relative in [".dep/bin/ubusd", "../.dep/bin/ubusd"] {
+        for relative in [
+            ".dep/bin/ubusd",
+            "../.dep/bin/ubusd",
+            "../../.dep/bin/ubusd",
+        ] {
             let candidate = std::path::Path::new(&manifest).join(relative);
             if env.is_file(&candidate) {
                 return Some(candidate.into_os_string());
@@ -708,9 +712,9 @@ mod tests {
     fn cellctl_ubusd_wins_over_dep_bin() {
         let e = env(
             Some("/explicit/ubusd"),
-            Some("/repo/ubus-testkit"),
+            Some("/repo/ubus/testkit"),
             None,
-            &["/explicit/ubusd", "/repo/ubus-testkit/.dep/bin/ubusd"],
+            &["/explicit/ubusd", "/repo/ubus/testkit/.dep/bin/ubusd"],
         );
         assert_eq!(locate_ubusd(&e), Some(OsString::from("/explicit/ubusd")));
     }
@@ -719,13 +723,13 @@ mod tests {
     fn cellctl_ubusd_pointing_at_missing_file_falls_through() {
         let e = env(
             Some("/missing/ubusd"),
-            Some("/repo/ubus-testkit"),
+            Some("/repo/ubus/testkit"),
             None,
-            &["/repo/ubus-testkit/.dep/bin/ubusd"],
+            &["/repo/ubus/testkit/.dep/bin/ubusd"],
         );
         assert_eq!(
             locate_ubusd(&e),
-            Some(OsString::from("/repo/ubus-testkit/.dep/bin/ubusd")),
+            Some(OsString::from("/repo/ubus/testkit/.dep/bin/ubusd")),
         );
     }
 
@@ -741,16 +745,16 @@ mod tests {
     }
 
     #[test]
-    fn dep_bin_one_up_is_resolved_when_running_from_workspace_member() {
+    fn dep_bin_two_up_is_resolved_from_nested_workspace_member() {
         let e = env(
             None,
-            Some("/repo/ubus-testkit"),
+            Some("/repo/ubus/testkit"),
             None,
-            &["/repo/ubus-testkit/../.dep/bin/ubusd"],
+            &["/repo/ubus/testkit/../../.dep/bin/ubusd"],
         );
         assert_eq!(
             locate_ubusd(&e),
-            Some(OsString::from("/repo/ubus-testkit/../.dep/bin/ubusd")),
+            Some(OsString::from("/repo/ubus/testkit/../../.dep/bin/ubusd")),
         );
     }
 
@@ -786,12 +790,12 @@ mod tests {
             None,
             Some("/cargo/artifacts/ubusd-rs"),
             Some("/cargo/target/debug/ubusd-rs"),
-            Some("/repo/ubus-testkit"),
+            Some("/repo/ubus/testkit"),
             None,
             &[
                 "/cargo/artifacts/ubusd-rs",
                 "/cargo/target/debug/ubusd-rs",
-                "/repo/ubus-testkit/../target/debug/ubusd-rs",
+                "/repo/ubus/testkit/../../target/debug/ubusd-rs",
             ],
         );
         assert_eq!(
@@ -822,14 +826,14 @@ mod tests {
             None,
             None,
             None,
-            Some("/repo/ubus-testkit"),
+            Some("/repo/ubus/testkit"),
             None,
-            &["/repo/ubus-testkit/../target/debug/ubusd-rs"],
+            &["/repo/ubus/testkit/../../target/debug/ubusd-rs"],
         );
         assert_eq!(
             locate_ubusd_rs_with(&e),
             Some(OsString::from(
-                "/repo/ubus-testkit/../target/debug/ubusd-rs"
+                "/repo/ubus/testkit/../../target/debug/ubusd-rs"
             ))
         );
     }

@@ -1,12 +1,19 @@
 [package]
-name = "ubus"
+name = "cellctl-ubus"
 edition = "2021"
 version = "0.1.0"
-publish = false
 license = "Apache-2.0"
-description = "no_std + alloc UBUS client + object provider for cellctl. Strict subset of OpenWrt ubusd's wire protocol."
+description = "Pure-Rust no_std client and object provider for the OpenWrt ubus protocol"
+readme = "README.md"
+repository = "https://github.com/pawelchcki/cellctl"
+homepage = "https://github.com/pawelchcki/cellctl"
+documentation = "https://docs.rs/cellctl-ubus"
+keywords = ["openwrt", "ubus", "ipc", "embedded", "no-std"]
+categories = ["embedded", "network-programming", "no-std"]
+include = ["Cargo.toml", "README.md", "src/**", "tests/**"]
 
 [lib]
+name = "ubus"
 path = "src/lib.rs"
 
 [features]
@@ -15,6 +22,6 @@ testing = []
 
 [dependencies]
 thiserror = { version = "2", default-features = false }
-spin      = { version = "0.9", default-features = false, features = ["mutex", "spin_mutex"] }
+spin      = { version = "0.12", default-features = false, features = ["mutex", "spin_mutex"] }
 
 # Profiles inherited from workspace root.
