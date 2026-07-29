@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Workspace
+    runs-on: ubuntu-latest
+    env:
+      UBUS_ZERO_UBUSD_RS: ${{ github.workspace }}/target/debug/ubusd-rs
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Rust toolchain
+        run: rustup show
+
+      - name: Cache Cargo data
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: >-
+          tools/cargo.sh clippy --workspace --no-default-features
+          --features testing --lib --tests -- -D warnings
+
+      - name: Build the external ubus-zero compatibility broker
+        shell: bash
+        run: |
+          manifest="$(
+            cargo metadata --format-version 1 |
+              jq -r '.packages[] | select(.name == "ubusd-rs") | .manifest_path'
+          )"
+          test -n "${manifest}"
+          cargo build \
+            --manifest-path "${manifest}" \
+            --features testing \
+            --bin ubusd-rs \
+            --target-dir "${GITHUB_WORKSPACE}/target"
+
+      - name: Test workspace
+        run: >-
+          tools/cargo.sh test --workspace --no-default-features
+          --features testing --lib --tests
+
+      - name: Verify public package set
+        run: |
+          test "$(
+            cargo metadata --no-deps --format-version 1 |
+              jq -c '[.packages[] | select(.publish != []) | .name] | sort'
+          )" = '["cellctl-at-codec","cellctl-at-engine"]'
+          cargo package -p cellctl-at-codec --list
+          cargo package -p cellctl-at-engine --list

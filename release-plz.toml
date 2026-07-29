@@ -1,0 +1,11 @@
+[workspace]
+release = false
+release_always = false
+
+[[package]]
+name = "cellctl-at-codec"
+release = true
+
+[[package]]
+name = "cellctl-at-engine"
+release = true

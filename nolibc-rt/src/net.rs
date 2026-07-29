@@ -4,9 +4,8 @@
 //! atomically (closing the fork(2) race window where a child could
 //! inherit the fd before we set CLOEXEC). macOS lacks the equivalent
 //! flag args, so the helpers fall through to a manual `fcntl(CLOEXEC)`
-//! \+ `ioctl(FIONBIO)` pair. Both `cellctl`'s unix-sock transport and
-//! the in-tree `ubusd-rs` broker need exactly this dance, hence the
-//! single home.
+//! \+ `ioctl(FIONBIO)` pair. Cellctl's Unix-socket transport uses these
+//! helpers for its platform adapter.
 
 use rustix::fd::{AsFd, OwnedFd};
 use rustix::io::Errno;

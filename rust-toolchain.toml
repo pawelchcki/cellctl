@@ -1,7 +1,7 @@
 [toolchain]
-# nightly: `-Z json-target-spec` + `-Z build-std=core,alloc` for the
+# nightly-2026-04-26: `-Z json-target-spec` + `-Z build-std=core,alloc` for the
 # `aarch64-unknown-linux-none` cross-build (`cargo build-bin`). Tests run
 # fine on nightly with the host target; no functionality requires it.
-channel = "nightly"
+channel = "nightly-2026-04-26"
 components = ["rust-src", "rustfmt", "clippy"]
 profile = "minimal"

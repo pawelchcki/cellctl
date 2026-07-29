@@ -298,8 +298,9 @@ mod tests {
             t.write_all(b"AT+ANOTHER\r"),
             Err(TransportError::Closed)
         ));
-        assert!(matches!(t.take_error(), Some(ReplayError::Mismatch { .. })));
         assert_eq!(t.suppressed_errors(), 1);
+        assert!(matches!(t.take_error(), Some(ReplayError::Mismatch { .. })));
+        assert_eq!(t.suppressed_errors(), 0);
     }
 
     #[test]

@@ -21,8 +21,7 @@ rustix-dlmalloc = { version = "0.2", default-features = false, features = ["glob
 [dependencies]
 # `pipe` + `runtime` enable rustix's fork / execve / exit_group / pipe2
 # wrappers, which the `process` module uses on the host target. `net`
-# powers the `net` module's CLOEXEC+NONBLOCK socket-setup helpers
-# shared by the cellctl unix-sock transport and the in-tree ubusd-rs
-# broker. No `libc` crate dependency anywhere in this workspace —
-# everything goes through rustix.
+# powers the `net` module's CLOEXEC+NONBLOCK socket-setup helpers for
+# Cellctl's Unix-socket transport. No `libc` crate dependency anywhere in
+# this workspace — everything goes through rustix.
 rustix = { version = "1.1", default-features = false, features = ["alloc", "stdio", "fs", "process", "pipe", "runtime", "net", "thread", "time"] }

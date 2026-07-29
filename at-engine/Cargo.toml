@@ -1,12 +1,20 @@
 [package]
-name = "at-engine"
+name = "cellctl-at-engine"
 edition = "2021"
 version = "0.1.0"
-publish = false
+publish = ["crates-io"]
 license = "Apache-2.0"
 description = "Sync AT-command session/framing engine. Telemetry/Clock/DumpSink seams; no_std + alloc."
+readme = "README.md"
+repository = "https://github.com/pawelchcki/cellctl"
+homepage = "https://github.com/pawelchcki/cellctl"
+documentation = "https://docs.rs/cellctl-at-engine"
+keywords = ["at-commands", "modem", "embedded", "state-machine", "no-std"]
+categories = ["embedded", "network-programming", "no-std"]
+include = ["Cargo.toml", "README.md", "CHANGELOG.md", "src/**", "tests/**"]
 
 [lib]
+name = "at_engine"
 path = "src/lib.rs"
 
 [features]
@@ -20,7 +28,7 @@ replay  = []
 testing = []
 
 [dependencies]
-at-codec  = { path = "../at-codec" }
+at-codec  = { package = "cellctl-at-codec", version = "0.1", path = "../at-codec" }
 thiserror = { version = "2", default-features = false }
 heapless  = { version = "0.8", default-features = false }
 spin      = { version = "0.9", default-features = false, features = ["mutex", "spin_mutex"] }

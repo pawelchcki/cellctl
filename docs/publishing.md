@@ -1,82 +1,131 @@
-# Crate publication plan
+# Publishing public Cellctl crates
 
-The public surface should be a small set of reusable protocol and state-machine
-crates. Runtime binaries, hardware-specific adapters, test infrastructure, and
-unstable experiments stay private.
+This repository publishes two independent reusable crates. Product binaries,
+hardware adapters, SMS orchestration, runtime support, and experiments remain
+private.
 
-## Selected crates
+The OpenWrt ubus library is now the independent
+[`ubus-zero`](https://github.com/pawelchcki/ubus-zero) project and has its own
+release lifecycle.
 
-| Release order | Current path | crates.io package | Rust import | Rationale |
-| ---: | --- | --- | --- | --- |
-| 1 | `ubus/` | `cellctl-ubus` | `ubus` | Self-contained `no_std + alloc` protocol, client, and object provider |
-| 2 | `at-codec/` | `cellctl-at-codec` | `at_codec` | Typed 3GPP AT codecs with no platform dependency |
-| 3 | `at-engine/` | `cellctl-at-engine` | `at_engine` | Reusable framing, sessions, retry, URC dispatch, record, and replay |
-| 4 | `sms/` | `cellctl-sms` | `sms` | Transport-independent SMS and USSD orchestration |
+## Public packages
 
-The prefixed package names make ownership and provenance clear and avoid
-collisions with existing generic package names. Library target names remain
-short, so users can write `ubus::…`, `at_codec::…`, `at_engine::…`, and
-`sms::…`.
+| Release order | Path | crates.io package | Rust library |
+| ---: | --- | --- | --- |
+| 1 | `at-codec/` | `cellctl-at-codec` | `at_codec` |
+| 2 | `at-engine/` | `cellctl-at-engine` | `at_engine` |
 
-`cellctl-ubus` is the first prepared package. The other three names describe
-the intended publication boundary; their manifests should be given the same
-metadata and package-vs-library naming treatment immediately before release.
+Package names carry the project prefix while library targets keep their short
+import names. `cellctl-at-engine` depends on `cellctl-at-codec` with both a
+crates.io version and a local path, so workspace builds use local sources and
+the packaged crate resolves its dependency from crates.io.
 
-## Keep private for now
+The crates have independent versions.
 
-| Path | Reason |
+## Private packages
+
+Every other workspace member has `publish = false`, including:
+
+- the workspace root (`cellctl`);
+- `sms/`;
+- `nolibc-rt/` and `mediatek/`; and
+- all packages under `experimental/`.
+
+Do not add another package to the public set by removing `publish = false`
+alone. Publication also requires an explicit `release-plz.toml` package entry
+and a separate API and package-content review.
+
+## Automated releases after 0.1.0
+
+[`release-plz.toml`](../release-plz.toml) disables release management
+workspace-wide and opts in only the two public packages. It also sets
+`release_always = false`, so `release-plz release` publishes only a commit
+created by merging a `release-plz-*` release PR.
+
+On each push to `main`, [the release workflow](../.github/workflows/release-plz.yml)
+creates or updates the release PR. Publishing runs only when that PR is merged,
+or when a protected retry is manually dispatched from `main`. The release job:
+
+- uses the reviewer-protected `crates-io` GitHub environment;
+- has `contents: write`, `pull-requests: read`, and `id-token: write`;
+- relies on release-plz to exchange the GitHub OIDC identity for a short-lived
+  crates.io token; and
+- creates per-package Git tags and GitHub releases.
+
+Workspace defaults produce tags such as `cellctl-at-codec-v0.1.1`. The workflow
+must never contain `CARGO_REGISTRY_TOKEN` or
+`rust-lang/crates-io-auth-action`.
+
+Repository administration must retain these controls:
+
+1. GitHub Actions may create pull requests, while the default workflow token
+   permission remains read-only and each job declares its own permissions.
+2. The `crates-io` environment permits deployments only from `main`.
+3. `pawelchcki` is a required reviewer.
+4. “Prevent self-review” remains disabled so the sole maintainer can approve.
+5. Administrator bypass remains disabled.
+6. No crates.io token is stored as a repository or environment secret.
+
+After bootstrap, configure one trusted publisher for each package:
+
+| Field | Value |
 | --- | --- |
-| workspace root (`cellctl`) | Product runtime and deployment binary |
-| `ubus/broker/` | Broker behavior is useful publicly, but its operational API and compatibility promise need a separate release decision |
-| `ubus/testkit/` | Repository-specific dev infrastructure and artifact dependencies |
-| `ubus/libubox-sys/` | Narrow, dev-only FFI tied to the compatibility harness |
-| `nolibc-rt/` | Opinionated freestanding runtime coupled to this workspace's binaries |
-| `mediatek/` | Hardware-specific experimental tooling |
-| `experimental/` | Explicitly unstable carrier integrations |
+| GitHub owner | `pawelchcki` |
+| Repository | `cellctl` |
+| Workflow | `release-plz.yml` |
+| Environment | `crates-io` |
 
-If the broker matures into a supported standalone project, reserve
-`cellctl-ubusd` for it and publish it independently from the protocol crate.
+Then enable trusted-publishing-only mode for both crates.
 
-## Dependency and release order
+## Initial 0.1.0 bootstrap
 
-```mermaid
-flowchart LR
-    Codec["cellctl-at-codec"]
-    Engine["cellctl-at-engine"]
-    SMS["cellctl-sms"]
-    Ubus["cellctl-ubus"]
+crates.io trusted publishing cannot create a brand-new package. The first
+versions require one temporary local token:
 
-    Codec --> Engine
-    Codec --> SMS
-    Ubus
+1. Merge the validated automation changes to a clean public `main` commit.
+2. Create a dedicated crates.io token with only new/update publish capability.
+   Keep it local and never add it to GitHub.
+3. Reconfirm that both names are unclaimed.
+4. Inspect and dry-run the codec:
 
-    classDef first fill:#0969da,color:#fff,stroke:#0550ae,stroke-width:2px;
-    classDef later fill:#f6f8fa,color:#24292f,stroke:#8c959f;
-    class Ubus first;
-    class Codec,Engine,SMS later;
-```
+   ```sh
+   cargo package -p cellctl-at-codec --list
+   cargo publish -p cellctl-at-codec --dry-run
+   cargo publish -p cellctl-at-codec
+   ```
 
-`cellctl-ubus` has no path dependency and can ship independently. For the AT
-family, publish `cellctl-at-codec` first, then publish the engine and SMS crates
-with both a crates.io version and a local `path` in their dependency entries.
-That keeps repository builds local while producing valid crates.io packages.
+5. Wait until `cellctl-at-codec` `0.1.0` is visible in the registry index.
+6. Inspect, dry-run, and publish the engine; its packaged codec dependency must
+   resolve from crates.io:
 
-## Release gate
+   ```sh
+   cargo package -p cellctl-at-engine --list
+   cargo publish -p cellctl-at-engine --dry-run
+   cargo publish -p cellctl-at-engine
+   ```
 
-Before publishing each crate:
+7. Create matching `cellctl-at-codec-v0.1.0` and
+   `cellctl-at-engine-v0.1.0` GitHub releases at the exact published commit.
+8. Configure both trusted publishers, enable trusted-only mode, and revoke the
+   bootstrap token.
 
-1. Confirm its package name with `cargo search`; search results do not constitute
-   a reservation.
-2. Add repository, documentation, readme, keywords, categories, and an explicit
-   package `include` list.
-3. Keep the short Rust crate name with an explicit `[lib] name`.
-4. Replace internal-only dependencies or add compatible crates.io `version`
-   requirements alongside local `path` requirements.
-5. Run `cargo fmt`, the crate's tests and lints, `cargo package`, and
-   `cargo publish --dry-run`.
-6. Inspect the generated package contents and its clean-room build.
-7. Tag and publish dependencies before dependants.
+Published versions are permanent. Do not upload until archive inspection,
+independent extraction, and dry-run checks are all green.
 
-Publication should happen from the public `cellctl` sibling repository, after
-the selected tree has been reviewed for internal fixtures, credentials,
-generated artifacts, and staging-only documentation.
+## Release checks
+
+Before every release:
+
+1. Run formatting, Clippy with warnings denied, and tests.
+2. Confirm Cargo metadata reports exactly two publishable packages and library
+   target names `at_codec` and `at_engine`.
+3. Inspect both `cargo package --list` results for fixtures, credentials,
+   generated artifacts, and missing README/changelog files.
+4. Verify each extracted `.crate` builds independently.
+5. Validate workflow syntax, action pins, and job permissions.
+
+No minimum supported Rust version is claimed for the initial release;
+`rust-version` remains unset until a stable compatibility matrix exists.
+
+See the [Cargo publishing reference](https://doc.rust-lang.org/cargo/reference/publishing.html)
+and [release-plz trusted-publishing guide](https://release-plz.dev/docs/github/quickstart).
